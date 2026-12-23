@@ -9,8 +9,7 @@ const DARK = '#1a0b33', EDGE = `stroke="${DARK}" stroke-width="2.2" stroke-linej
 const roundEyes = `<g class="eyes"><ellipse cx="45" cy="54" rx="5" ry="7" fill="${DARK}"/><ellipse cx="72" cy="54" rx="5" ry="7" fill="${DARK}"/><circle cx="47" cy="51" r="2" fill="#fff"/><circle cx="74" cy="51" r="2" fill="#fff"/><circle cx="43.5" cy="57" r="1" fill="#fff"/><circle cx="70.5" cy="57" r="1" fill="#fff"/></g>`;
 const roundSkull = (fur) => `<path d="M20 55c0-18 14-26 32-26s33 8 33 26c0 17-15 23-33 23S20 72 20 55z" fill="${fur}" ${EDGE}/>`;
 const limb = (d, color, width = 12, line = DARK) => `<path d="${d}" fill="none" stroke="${line}" stroke-width="${width}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${color}" stroke-width="${width - 4.2}" stroke-linecap="round"/>`;
-// An arm that lies on the body: the patch hides its line at the shoulder, so it grows out of the body. The other arms are drawn before the body, and only their hands after it.
-const armOnBody = (x, y, d, color) => `${limb(`M${x} ${y}${d}`, color)}<circle cx="${x}" cy="${y}" r="6.3" fill="${color}"/>`;
+// An arm is drawn before the body, and its hand after it, so the arm comes out from behind the shoulder.
 const hand = (x, y, color) => `<circle cx="${x}" cy="${y}" r="5" fill="${color}" ${EDGE}/>`;
 const plainLeg = (x, kind, color, foot) => `<g class="leg ${kind}"><path d="M${x - 6} 100v20h13v-20z" fill="${color}" ${EDGE}/><path d="M${x - 8} 127q-1-9 8-9 13 0 14 9z" fill="${foot}" ${EDGE}/></g>`;
 const sneaker = (x, kind, leg, shoe) => `<g class="leg ${kind}"><path d="M${x - 6} 99v20h13V99z" fill="${leg}" ${EDGE}/><path d="M${x - 8} 124v-3q1-6 8-6 5 0 6 3 8 0 8 6z" fill="${shoe}" ${EDGE}/><path d="M${x - 8} 124h22v3.5h-22z" fill="#fff" ${EDGE}/></g>`;
@@ -207,11 +206,12 @@ const CARHOP = svg('carhop', `${skate(42, 'other', '#ff8c61')}${skate(58, '', '#
   <g class="arm"><g transform="translate(4 9)"><g class="treats"><path d="M81 46h15l-2.5 23h-10z" fill="#ffb3c7" ${EDGE}/><path d="M80 46q0-9 8.5-9t8.5 9z" fill="#fff" ${EDGE}/><path d="M92 38l4-13" stroke="#ff5d73" stroke-width="3" stroke-linecap="round"/><circle cx="87" cy="35" r="3.5" fill="#ff3b52" ${EDGE}/><path d="M100 61q0-9 9-9t9 9z" fill="#e8a24a" ${EDGE}/><path d="M99 61h20v3.5H99z" fill="#7ac74f" ${EDGE}/><path d="M100 64.5h18v4.5h-18z" fill="#e8a24a" ${EDGE}/></g><path d="M77 69h45q-3 6-9 6H86q-6 0-9-6z" fill="#d8d0e6" ${EDGE}/></g>${hand(94, 87, '#fff3e0')}</g></g>`);
 
 const ROCKER = svg('rocker', `${sneaker(42, 'other', '#3f7fd6', '#ff5d73')}${sneaker(58, '', '#3f7fd6', '#ff5d73')}<g class="body">${puppyTail('#6e3d1f')}
+  ${limb('M65 85q9 5 18-1', '#4a3a66')}
   <path d="M38 75h28q9 12 8 30-3 6-21 6t-23-6q-1-18 8-30z" fill="#fff" ${EDGE}/><path d="M38 75h9q-4 18-1 36-13-1-16-6-1-18 8-30zM66 75h-8q5 18 2 36 11-1 14-6 1-18-8-30z" fill="#4a3a66" ${EDGE}/>
-  <g class="head">${puppyHead('#c98a52', '#6e3d1f')}<path class="quiff" d="M29 36Q20 16 40 13q6-14 30-10 19 4 14 17-4 9-15 7-22-4-40 9z" fill="#2f1a3a" ${EDGE}/><path d="M45 17q12-9 26-5" fill="none" stroke="#7a5aa0" stroke-width="2.5" stroke-linecap="round"/></g>
-  <path d="M34 73l8 14 7-9zM71 73l-9 14-7-9z" fill="#5d4a80" ${EDGE}/>
   <g class="guitar"><path d="M56 98 100 73" stroke="${DARK}" stroke-width="9" stroke-linecap="round"/><path d="M56 98 100 73" stroke="#e8a24a" stroke-width="4.8" stroke-linecap="round"/><path d="M97 69l10-8 6 8-11 8z" fill="#ff5d73" ${EDGE}/><path d="M58 88q8 4 5 11-2 5-8 6-2 13-15 13-14-1-14-13 1-10 11-11 5 0 8-4 5-5 13-2z" fill="#ff5d73" ${EDGE}/><circle cx="46" cy="103" r="5" fill="#ffd166" ${EDGE}/></g>
-  ${armOnBody(66, 88, 'q9 4 16-3', '#4a3a66')}${hand(84, 83, '#c98a52')}<g class="back-arm">${armOnBody(37, 88, 'q-6 11 6 13', '#4a3a66')}${hand(45, 101, '#c98a52')}</g></g>
+  ${hand(84, 83, '#c98a52')}<g class="back-arm">${limb('M42 80Q22 85 27 96q4 8 17 5', '#4a3a66')}${hand(45, 101, '#c98a52')}</g>
+  <g class="head">${puppyHead('#c98a52', '#6e3d1f')}<path class="quiff" d="M29 36Q20 16 40 13q6-14 30-10 19 4 14 17-4 9-15 7-22-4-40 9z" fill="#2f1a3a" ${EDGE}/><path d="M45 17q12-9 26-5" fill="none" stroke="#7a5aa0" stroke-width="2.5" stroke-linecap="round"/></g>
+  <path d="M34 73l8 14 7-9zM71 73l-9 14-7-9z" fill="#5d4a80" ${EDGE}/></g>
   <g class="notes" fill="#ffd166"><path d="M112 34v-15l10-3v14a4 3.2 0 1 1-2.5-3v-7.5l-5 1.5v12.5a4 3.2 0 1 1-2.5-3z"/><path d="M-6 44v-13h2.5q5 2 4 8-1.5-3-4-3v9a4 3.2 0 1 1-2.5-3z" fill="#2fd3c4"/></g>`);
 
 const CAR_EDGE = `stroke="${DARK}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"`; // the car is drawn larger than the others, so its line is thinner here
@@ -231,11 +231,12 @@ const bar = (d, color, width) => `<path d="${d}" fill="none" stroke="${DARK}" st
 const CYCLIST = `<svg class="cyclist" viewBox="0 0 130 130"><g class="all">${pedalLeg('other')}${bikeWheel(23)}${bikeWheel(103)}<g class="body">
   ${bar('M23 108 47 90 58 107zM47 90 90 82 58 107M90 82 103 108M90 82 87 67', '#2fd3c4', 4)}${bar('M87 67 78 66', '#f4efe6', 4)}
   <circle cx="58" cy="107" r="6" fill="#ffd166" ${EDGE}/><path d="M35 86h23q3 0 2 4-14 4-25 0-3-3 0-4z" fill="#8a4a2a" ${EDGE}/>
+  ${pedalLeg('')}${limb('M58 60q10 9 21 6', '#ffd166')}
   <g transform="translate(-4 -24)">${puppyTail('#b8723a')}<path d="M38 75h28q8 11 8 25H30q0-14 8-25z" fill="#ffd166" ${EDGE}/><path d="M32 90q20 5 41 0" fill="none" stroke="#ff8c61" stroke-width="4"/><path d="M30 98h44v8q-3 6-22 6t-22-6z" fill="#3f7fd6" ${EDGE}/>
     <g class="head">${puppyHead('#f0bd7c', '#b8723a')}<path d="M20 41Q20 7 53 7t33 34q-33-13-66 0z" fill="#ff5d73" ${EDGE}/><path d="M44 9q-7 11-7 26M62 9q7 11 7 25" fill="none" stroke="#fff3e0" stroke-width="4" stroke-linecap="round"/></g>
     <path d="M36 76q17 9 34 0l1 6q-18 9-36 0z" fill="#ff8c61" ${EDGE}/></g>
   <g class="popcorn-ride">${puffs([[99, 65, 0, CORN.LIGHT], [107, 62, 60, CORN.BUTTER], [115, 65, 120, CORN.LIGHT]])}</g><path d="M91 68h32l-4 19H95z" fill="#e8a24a" ${EDGE}/><path d="M93 74h28M94.5 80.5h25M102 68l1 19M112 68l-1 19" stroke="#8a4a2a" stroke-width="1.6"/>
-  ${armOnBody(60, 61, 'q9 8 19 5', '#ffd166')}${hand(81, 66, '#f0bd7c')}</g>${pedalLeg('')}</g></svg>`;
+  ${hand(81, 66, '#f0bd7c')}</g></g></svg>`;
 
 /**
  * The friends of each look: the drawing, how many seconds one step takes, and how many pixels it goes in a second.
