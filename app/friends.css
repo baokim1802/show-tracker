@@ -57,7 +57,11 @@
 @keyframes head-follows { 0%, 100% { transform: none; } 25%, 40% { transform: rotate(-8deg); } 65%, 80% { transform: rotate(5deg); } }
 /* The star of the evening lifts the award, and it shines. */
 .waits .diva .arm { animation: lifts-award var(--wait) ease-in-out; }
-@keyframes lifts-award { 0%, 100% { transform: none; } 22%, 80% { transform: rotate(-8deg) translate(3px, -14px); } }
+@keyframes lifts-award { 0%, 100% { transform: none; } 22%, 80% { transform: rotate(-36deg); } }
+/* The award turns back in the hand, so it stays upright. */
+.friend svg .award { transform-box: view-box; transform-origin: 88px 85px; }
+.waits .diva .award { animation: award-upright var(--wait) ease-in-out; }
+@keyframes award-upright { 0%, 100% { transform: none; } 22%, 80% { transform: rotate(40deg); } }
 .diva .sparks { opacity: 0; transform-origin: 50% 50%; }
 .waits .diva .sparks { animation: sparks-shine calc(var(--wait) / 4) ease-in-out 4; }
 @keyframes sparks-shine { 0%, 100% { opacity: 0; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.1); } }
@@ -171,19 +175,19 @@
 .friend:not(.waits) .flop { animation: ear-flops var(--step) ease-in-out infinite alternate; }
 .friend:not(.waits) .flop.right { animation-direction: alternate-reverse; }
 @keyframes ear-flops { from { transform: rotate(9deg); } to { transform: rotate(-3deg); } }
-/* The driver has its ears in the wind, and looks around. */.friend .one > .driver { width: 118px; }
+/* The driver has its ears in the wind, and looks around. */
+.friend .one > .driver { width: 118px; }
 .friend:not(.waits) :is(.driver, .cyclist) .body { animation: car-shakes calc(var(--step) / 2) ease-in-out infinite alternate; }
 @keyframes car-shakes { to { transform: translateY(-2.5px); } }
 .friend .wheel { transform-origin: 50% 50%; }
 .friend:not(.waits) .wheel { animation: wheel-turns .5s linear infinite; }
 @keyframes wheel-turns { to { transform: rotate(360deg); } }
-.friend .driver .ear { transform-origin: 90% 25%; }
 .driver .scarf { transform-origin: 100% 50%; }
-.friend:not(.waits) .driver .ear { animation: ear-flaps .24s ease-in-out infinite alternate; }
+.friend:not(.waits) .driver .flop:not(.right) { animation: ear-flaps .24s ease-in-out infinite alternate; }
 .friend:not(.waits) .driver .scarf { animation: ear-flaps .3s ease-in-out infinite alternate-reverse; }
 @keyframes ear-flaps { from { transform: rotate(8deg); } to { transform: rotate(30deg); } }
-.waits .driver :is(.ear, .scarf) { animation: ear-hangs var(--wait) ease-in-out; }
-@keyframes ear-hangs { 0%, 100% { transform: rotate(8deg); } 12%, 90% { transform: rotate(-22deg); } }
+.waits .driver .scarf { animation: scarf-hangs var(--wait) ease-in-out; }
+@keyframes scarf-hangs { 0%, 100% { transform: rotate(8deg); } 12%, 90% { transform: rotate(-22deg); } }
 .waits .driver .head { animation: puppy-looks var(--wait) ease-in-out; }
 @keyframes puppy-looks { 0%, 100% { transform: none; } 20%, 45% { transform: rotate(-9deg); } 60%, 85% { transform: rotate(8deg); } }
 /* The waiter rolls, and the food jumps on the tray. */

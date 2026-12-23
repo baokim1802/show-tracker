@@ -35,7 +35,7 @@ const DIVA = svg('diva', `${plainLeg(43, 'other', '#f7e8da', '#d8344a')}${plainL
   <path d="M39 75h27q5 15 14 28-13 8-28 8t-28-8q9-13 15-28z" fill="${GOLD}" ${EDGE}/><g fill="#fff6cf"><circle cx="44" cy="92" r="1.7"/><circle cx="54" cy="96" r="1.7"/><circle cx="63" cy="91" r="1.7"/><circle cx="36" cy="102" r="1.7"/><circle cx="47" cy="104" r="1.7"/><circle cx="60" cy="104" r="1.7"/><circle cx="70" cy="101" r="1.7"/></g>
   <g class="head">${mouseHead('#f7e8da')}<path d="M38 47l-5-4M41 45l-3-5M78 47l5-4M76 45l3-5" stroke="${DARK}" stroke-width="1.8" stroke-linecap="round"/><path d="M34 32l1-17 10 8 8-14 8 14 10-8 1 17q-19-7-38 0z" fill="#ffd977" ${EDGE}/><circle cx="53" cy="23" r="3.2" fill="#d8344a"/></g>
   <g fill="#d8344a" ${EDGE}><circle cx="31" cy="78" r="6"/><circle cx="74" cy="78" r="6"/><circle cx="40" cy="82" r="6.5"/><circle cx="65" cy="82" r="6.5"/><circle cx="52.5" cy="84" r="7"/></g>
-  <g class="arm">${limb('M67 86q10 3 19 0', '#f7e8da')}<g transform="translate(10 3)"><path d="M80 86h15v7H80zM85 76h5v10h-5z" fill="#8a5a1a" ${EDGE}/><path d="M87.5 48l4 8.5 9.5 1.2-7 6.5 1.8 9.3-8.3-4.6-8.3 4.6 1.8-9.3-7-6.5 9.5-1.2z" fill="#ffd977" ${EDGE}/></g>${hand(88, 85, '#f7e8da')}</g></g><g class="sparks" fill="#ffe9a8">${spark(108, 40, 7)}${spark(76, 34, 5)}${spark(112, 72, 5)}</g>`);
+  <g class="arm">${limb('M67 86q10 3 19 0', '#f7e8da')}<g class="award"><g transform="translate(10 3)"><path d="M80 86h15v7H80zM85 76h5v10h-5z" fill="#8a5a1a" ${EDGE}/><path d="M87.5 48l4 8.5 9.5 1.2-7 6.5 1.8 9.3-8.3-4.6-8.3 4.6 1.8-9.3-7-6.5 9.5-1.2z" fill="#ffd977" ${EDGE}/></g></g>${hand(88, 85, '#f7e8da')}</g></g><g class="sparks" fill="#ffe9a8">${spark(108, 40, 7)}${spark(76, 34, 5)}${spark(112, 72, 5)}</g>`);
 
 const DIRECTOR = svg('director', `${plainLeg(42, 'other', '#3b2b4a', '#e8a79b')}${plainLeg(58, '', '#3b2b4a', '#e8a79b')}<g class="body">${mouseTail}
   <g class="back-arm">${limb('M39 84q-10 5-12 14', '#fff3e6')}${hand(26, 101, '#a89486')}</g>
@@ -201,23 +201,17 @@ const ROCKER = svg('rocker', `${sneaker(42, 'other', '#3f7fd6', '#ff5d73')}${sne
   ${limb('M67 86q8 5 15-1', '#4a3a66')}${hand(84, 83, '#c98a52')}<g class="back-arm">${limb('M38 86q-9 12 4 15', '#4a3a66')}${hand(45, 101, '#c98a52')}</g></g>
   <g class="notes" fill="#ffd166"><path d="M112 34v-15l10-3v14a4 3.2 0 1 1-2.5-3v-7.5l-5 1.5v12.5a4 3.2 0 1 1-2.5-3z"/><path d="M-6 44v-13h2.5q5 2 4 8-1.5-3-4-3v9a4 3.2 0 1 1-2.5-3z" fill="#2fd3c4"/></g>`);
 
-const wheel = (x) => `<g class="wheel"><circle cx="${x}" cy="86" r="12" fill="#171029"/><circle cx="${x}" cy="86" r="7" fill="#f4efe6"/><path d="M${x - 6} 86h12M${x} 80v12" stroke="#8b7fa8" stroke-width="2"/><circle cx="${x}" cy="86" r="2.5" fill="#ff8c61"/></g>`;
+const CAR_EDGE = `stroke="${DARK}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"`; // the car is drawn larger than the others, so its line is thinner here
+const wheel = (x) => `<g class="wheel"><circle cx="${x}" cy="86" r="12" fill="#3b2b5c" ${CAR_EDGE}/><circle cx="${x}" cy="86" r="7" fill="#f4efe6" ${CAR_EDGE}/><path d="M${x - 6} 86h12M${x} 80v12" stroke="#8b7fa8" stroke-width="2"/><circle cx="${x}" cy="86" r="2.5" fill="#ff8c61"/></g>`;
 const CAR = `<svg class="driver" viewBox="0 0 130 100">
   <defs><linearGradient id="beam"><stop stop-color="#ffe9a8" stop-opacity=".7"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></linearGradient></defs>
   <path class="beam" d="M125 66 235 48v50L125 74z" fill="url(#beam)"/>
   <g class="body">
-    <g class="head">
-      <path d="M46 62q-2-16 12-18h8q12 4 10 18z" fill="#e2a45f"/><path d="M48 50q14 7 27-1l2 7q-15 8-31 1z" fill="#ff5d73"/><path class="scarf" d="M49 51q-10-5-19 1 3 3 2 7 9-5 18-1z" fill="#ff5d73"/>
-      <ellipse cx="63" cy="33" rx="19" ry="17" fill="#f0bd7c"/><ellipse cx="75" cy="40" rx="11" ry="8" fill="#fff3e0"/><path d="M60 17q12 0 14 14-6 5-12 1-5-6-2-15z" fill="#fff3e0"/>
-      <g class="eyes"><circle cx="60" cy="32" r="3.6" fill="#2a1508"/><circle cx="76" cy="31" r="3.6" fill="#2a1508"/><circle cx="61.3" cy="30.7" r="1.2" fill="#fff"/><circle cx="77.3" cy="29.7" r="1.2" fill="#fff"/></g>
-      <ellipse cx="80" cy="36.5" rx="4" ry="3" fill="#2a1508"/><path d="M71 43q5 4 10-1" fill="none" stroke="#2a1508" stroke-width="1.7" stroke-linecap="round"/><path d="M74 44.5q3 7 6-1z" fill="#ff7d8c"/>
-      <path class="ear" d="M50 20Q32 18 28 34q-1 9 7 8 10-3 17-14z" fill="#b8723a"/>
-    </g>
-    <path d="M88 60 98 38l4 1-6 21z" fill="#bdefff" opacity=".75"/><path d="M98 38l4 1-6 21" fill="none" stroke="#f4efe6" stroke-width="2"/>
-    <path d="M2 53 20 58h68q30 0 37 9 4 6 2 17-1 3-5 3H10q-6 0-7-6z" fill="#2fb8ac"/><path d="M4 71h123l-.5 6H4z" fill="#f4efe6"/><path d="M2 53 20 58l-1 5-15 1z" fill="#ff8c61"/>
-    <rect x="1" y="83" width="127" height="5" rx="2.5" fill="#d8d0e6"/><circle cx="122" cy="69" r="5" fill="#fff6cf" stroke="#d8d0e6" stroke-width="2"/><path d="M50 63v21M84 63v21" stroke="#238e86" stroke-width="1.5"/><path d="M74 67h6" stroke="#f4efe6" stroke-width="2.5" stroke-linecap="round"/>
+    <g class="head"><path d="M36 64q-1-12 8-18h18q9 5 9 18z" fill="#f0bd7c" ${CAR_EDGE}/><path class="scarf" d="M40 49q-12-5-23 1 4 3 2 8 11-5 21-1z" fill="#ff5d73" ${CAR_EDGE}/><path d="M38 47q15 8 31 0l1 7q-16 8-33 0z" fill="#ff5d73" ${CAR_EDGE}/><g transform="translate(15 -7) scale(.727)">${puppyHead('#f0bd7c', '#b8723a')}</g></g>
+    <path d="M89 60 98 38l5 1-6 21z" fill="#bdefff" fill-opacity=".8" ${CAR_EDGE}/>
+    <path d="M2 53 20 58h68q30 0 37 9 4 6 2 17-1 3-5 3H10q-6 0-7-6z" fill="#2fb8ac" ${CAR_EDGE}/><path d="M4 71h122.5v6H4z" fill="#f4efe6"/><path d="M2 53 20 58l-1 5-15 1z" fill="#ff8c61" ${CAR_EDGE}/><path d="M50 59v24M84 59v24" stroke="#1c7f78" stroke-width="1.5"/><path d="M74 66h6" stroke="#f4efe6" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="1" y="82" width="127" height="6" rx="3" fill="#d8d0e6" ${CAR_EDGE}/><circle cx="121" cy="69" r="5" fill="#fff6cf" ${CAR_EDGE}/>
   </g>${wheel(27)}${wheel(101)}</svg>`;
-
 const bikeWheel = (x) => `<g class="wheel"><circle cx="${x}" cy="108" r="17" fill="#ffffff1f" stroke="${DARK}" stroke-width="8"/><circle cx="${x}" cy="108" r="17" fill="none" stroke="#f4efe6" stroke-width="3"/><path d="M${x - 15} 108h30M${x} 93v30M${x - 10.6} 97.4l21.2 21.2M${x + 10.6} 97.4l-21.2 21.2" stroke="#c9bbdb" stroke-width="1.3"/><circle cx="${x}" cy="108" r="3.5" fill="#ffd166" ${EDGE}/></g>`;
 const pedalLeg = (kind) => `<g class="pedal ${kind}">${limb('M50 78q14 8 9 24', '#f0bd7c')}<path d="M51 111v-4q1-6 8-6 5 0 6 3 8 0 8 7z" fill="#ff5d73" ${EDGE}/></g>`;
 const bar = (d, color, width) => `<path d="${d}" fill="none" stroke="${DARK}" stroke-width="${width + 4}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
