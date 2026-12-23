@@ -191,9 +191,10 @@ export function title(id) {
     ['Service', t.service && `<a href="${esc(link('library', { service: t.service }))}">${esc(t.service)}</a>`],
     ['Language', esc(t.language)],
     ['Original title', esc(t.original_title)],
-    ['Score on TMDB', t.tmdb_score !== null && `${t.tmdb_score} out of ${MAX_RATING}`],
     ['Lists', t.lists.map((l) => `<a class="chip" href="#/list/${l.id}">${esc(l.name)}</a>`).join('')],
   ].filter(([, v]) => v);
+  const yours = t.rating === null ? '' : `<b class="n">${t.rating}</b>${stars(t.rating)}`;
+  const onTmdb = t.tmdb_score === null ? '' : `<small>TMDB <b>${t.tmdb_score}</b></small>`;
   const others = state.titles.filter((x) => x.id !== t.id && x.kind === t.kind && plain(x.title) === plain(t.title));
   return `<article class="title">${scene(t)}
     <div class="head">${back}<div class="side">${poster(t)}<button class="btn" data-do="poster" data-id="${t.id}">Change poster</button></div>
@@ -204,7 +205,7 @@ export function title(id) {
           <button class="btn fav" data-do="favorite" data-id="${t.id}" aria-pressed="${t.favorite}">${FAVORITE_HEART}${esc(favoritesTitle())}</button>
           <button class="btn" data-do="edit" data-id="${t.id}">Edit</button>${t.lookup_status === LOOKUP.DONE ? `<button class="btn" data-do="find" data-id="${t.id}">Wrong title?</button>` : ''}</div>
         ${lookupPanel(t)}
-        ${t.rating === null ? '' : `<p class="score"><b class="n">${t.rating}</b>${stars(t.rating)}</p>`}
+        ${yours || onTmdb ? `<p class="score">${yours}${onTmdb}</p>` : ''}
         ${t.description ? `<p class="about">${esc(t.description)}</p>` : ''}
         <dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div></div>
     <div class="extras">

@@ -196,6 +196,9 @@ input[type=checkbox] { accent-color: var(--accent); width: 17px; height: 17px; f
 .score { display: flex; align-items: center; gap: 12px; margin: 0; }
 .score .n { font-size: 44px; line-height: 1; color: var(--accent); }
 .score .stars { font-size: 24px; }
+/* The score on TMDB, after your own rating. */
+.score small b { font-size: 20px; font-weight: 600; color: var(--ink); margin-left: 4px; }
+.score .stars + small { padding-left: 14px; border-left: 1px solid var(--line); }
 .about { max-width: 68ch; margin: 0; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 9px 16px; margin: 0; align-items: baseline; }
 dt { font-family: var(--label); text-transform: uppercase; letter-spacing: .12em; font-size: 11.5px; color: var(--dim); }
