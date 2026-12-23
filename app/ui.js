@@ -98,15 +98,15 @@ const PERCENT_SIGN = '%';
 const hasScore = (score) => score !== null && score !== undefined;
 /** The scores a title has on other sites, as [site, score] with the ones it does not have left out. */
 export const siteScores = (title) => [
-  [SITE.TMDB, title.tmdb_score],
   [SITE.IMDB, title.imdb_score],
   [SITE.ROTTEN, title.rotten_score, PERCENT_SIGN],
   [SITE.METACRITIC, title.metacritic_score],
+  [SITE.TMDB, title.tmdb_score],
 ].filter(([, score]) => hasScore(score)).map(([site, score, unit = '']) => [site, `${score}${unit}`]);
 /** The scores on IMDb and Rotten Tomatoes, in the bottom corners of a poster. A title that has neither shows its score on TMDB. */
 function posterScores(title) {
   const corner = (side, site, score, unit = '') => (hasScore(score) ? siteScore(site, `${score}${unit}`, `grade site ${side}`) : '');
-  const known = corner('left', SITE.IMDB, title.imdb_score) + corner('right', SITE.ROTTEN, title.rotten_score, PERCENT_SIGN);
+  const known = corner('left', SITE.ROTTEN, title.rotten_score, PERCENT_SIGN) + corner('right', SITE.IMDB, title.imdb_score);
   return known || corner('right', SITE.TMDB, title.tmdb_score);
 }
 export const card = (title, note = whenWatched(title)) => titleLink(title, `${poster(title, posterScores(title))}${title.status === STATUS.WATCHING ? '<em class="on-air">Watching</em>' : ''}
