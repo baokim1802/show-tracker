@@ -108,12 +108,13 @@
 .friend .ear { transform-origin: 70% 100%; }
 /* The game hero waves, with its scarf in the wind. */
 .hero .tails { transform-origin: 100% 30%; animation: tail-sway .5s ease-in-out infinite alternate; }
-.waits .hero .arm { animation: bunny-waves calc(var(--wait) / 8) ease-in-out 8 alternate; }
-@keyframes bunny-waves { from { transform: rotate(-42deg); } to { transform: rotate(6deg); } }
+.waits .hero .arm { animation: hero-waves calc(var(--wait) / 8) ease-in-out 8 alternate; }
+@keyframes hero-waves { from { transform: rotate(-24deg); } to { transform: rotate(14deg); } }
 /* The music fan dances, and notes come out of the headphones. The rocker of Drive-in dances the same way. */
 .waits :is(.music-fan, .rocker) .body { animation: fan-dances .5s ease-in-out infinite alternate; }
 @keyframes fan-dances { 0% { transform: rotate(-6deg); } 50% { transform: translateY(-4px); } 100% { transform: rotate(6deg); } }
-.waits .music-fan .arm { animation: bunny-waves .5s ease-in-out infinite alternate; }
+.waits .music-fan .arm { animation: fan-arm-up .5s ease-in-out infinite alternate; }
+@keyframes fan-arm-up { from { transform: rotate(-42deg); } to { transform: rotate(6deg); } }
 .waits .music-fan .back-arm { animation: back-arm-up .5s ease-in-out infinite alternate; }
 @keyframes back-arm-up { from { transform: rotate(75deg); } to { transform: rotate(20deg); } }
 .friend .notes { opacity: 0; }
