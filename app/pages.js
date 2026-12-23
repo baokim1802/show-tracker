@@ -3,7 +3,7 @@ import { bars, stackedColumns } from './charts.js';
 import { favoritesTitle, state, titleById, watching } from './data.js';
 import { KIND, KIND_LABEL, LOOKUP, MAX_RATING, STATUS, fullTitle } from './rules.js';
 import { MONTHS_IN_YEAR, average, daysBetween, finishedWatches, lastSeen, median, monthOf, ofKind, tally, today, watchesInYear, yearOf, yearsOf } from './stats.js';
-import { FAVORITE_HEART, STATUSES, arrow, card, chips, empty, esc, line, link, monthName, picture, plain, plural, poster, showDay, siteScore, siteScores, stars, titleLink, whenWatched } from './ui.js';
+import { FAVORITE_HEART, STATUSES, arrow, card, chips, empty, esc, line, link, monthName, picture, plain, plural, poster, ratedPoster, scoredPoster, showDay, siteScore, siteScores, stars, titleLink, whenWatched } from './ui.js';
 
 const TOP_RATING = 9; // a title with this rating or more is top rated
 const TOP = 5;
@@ -30,8 +30,8 @@ function lengthOf(t) {
   const hours = Math.floor(t.runtime / MINUTES_IN_HOUR);
   return `${hours ? `${hours}h ` : ''}${t.runtime % MINUTES_IN_HOUR}m`;
 }
-/** Posters next to each other on a strip of film. */
-const reel = (titles, label) => `<div class="reel" aria-label="${label}"><div class="frames">${titles.map((t) => titleLink(t, `${poster(t)}${t.rating === null ? '' : `<b class="grade">${t.rating}</b>`}`, 'frame')).join('')}</div></div>`;
+/** Posters with their scores, next to each other on a strip of film. */
+const reel = (titles, label) => `<div class="reel" aria-label="${label}"><div class="frames">${titles.map((t) => titleLink(t, ratedPoster(t), 'frame')).join('')}</div></div>`;
 
 // ---------- home ----------
 
@@ -110,7 +110,7 @@ const libraryTitles = (params) => state.titles
   .sort(SORTERS[params.get('sort')] ?? SORTERS[usualSort(params)]);
 
 /** The least room one poster with its text needs in a list, in pixels. */
-const CARD = { minWidth: 118, rowHeight: 240, posters: true };
+const CARD = { minWidth: 104, rowHeight: 240, posters: true };
 /** The least room one list with its strip of film needs. */
 const MARQUEE = { minWidth: 420, rowHeight: 210 };
 const listPage = (top, tools = '') => `<div class="page"><div class="top">${top}<span id="pager"></span></div>${tools}<div id="results"></div></div>`;
@@ -243,7 +243,7 @@ export function stats(params) {
       ${year ? arrow('year', years[at + 1] ?? '', 'Year before', at < years.length - 1) + arrow('year', years[at - 1] ?? '', 'Next year', at > 0, true) : ''}${chip('year', year ? ALL_YEARS : years[0], 'All years', !year)}</div>
     <div class="facts">${tile(watches.length, 'watched')}${tile(ofKind(watches, KIND.MOVIE).length, 'movies')}${tile(ofKind(watches, KIND.SHOW).length, 'shows')}
       ${tile(mean === null ? '–' : mean.toFixed(1), 'average rating')}${tile(showDays === null ? '–' : Math.round(showDays), 'days for a typical show')}</div>
-    <div class="charts">${best.length ? `<figure class="chart"><figcaption>Your top ${best.length}</figcaption><ol class="best">${best.map((t, i) => `<li>${titleLink(t, `${poster(t)}<b class="n">${i + 1}</b><span><strong>${esc(fullTitle(t))}</strong><small>★ ${t.rating}</small></span>`)}</li>`).join('')}</ol></figure>` : ''}
+    <div class="charts">${best.length ? `<figure class="chart"><figcaption>Your top ${best.length}</figcaption><ol class="best">${best.map((t, i) => `<li>${titleLink(t, `${scoredPoster(t)}<b class="n">${i + 1}</b><span><strong>${esc(fullTitle(t))}</strong><small>★ ${t.rating}</small></span>`)}</li>`).join('')}</ol></figure>` : ''}
       ${year ? stackedColumns(`Watched each month of ${year}`, perMonth, KIND_SERIES) : stackedColumns('Watched each year', perYear, KIND_SERIES)}
       ${rated.length ? stackedColumns('Your ratings, rounded down', perRating, [['Titles', 'c1']]) : ''}
       ${bars('Top genres', names('genres').slice(0, TOP), (genre) => link('library', { genre }))}

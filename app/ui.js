@@ -78,7 +78,6 @@ export function whenWatched(title) {
   return showDay(lastFinished(title)) + (times > 1 ? `, ${times} times` : '');
 }
 
-/** A poster with the name, your rating and the date under it. `note` replaces the date. */
 /** A full, round heart in the color of the text around it. */
 export const HEART = '<svg class="heart-shape" viewBox="0 0 24 24"><path d="M12 21c-.6 0-1.1-.2-1.6-.6C5.6 16.4 1.3 13 1.3 8.5 1.3 5.3 3.8 2.9 6.9 2.9c2.1 0 4 1.1 5.1 2.8 1.1-1.7 3-2.8 5.1-2.8 3.1 0 5.6 2.4 5.6 5.6 0 4.5-4.3 7.9-9.1 11.9-.5.4-1 .6-1.6.6z"/></svg>';
 /** The heart of a title on your favorites list. */
@@ -109,8 +108,12 @@ function posterScores(title) {
   const known = corner('left', SITE.ROTTEN, title.rotten_score, PERCENT_SIGN) + corner('right', SITE.IMDB, title.imdb_score);
   return known || corner('right', SITE.TMDB, title.tmdb_score);
 }
-export const card = (title, note = whenWatched(title)) => titleLink(title, `${poster(title, posterScores(title))}${title.status === STATUS.WATCHING ? '<em class="on-air">Watching</em>' : ''}
-  ${title.rating === null ? '' : `<b class="grade">${title.rating}</b>`}
+/** A poster with its scores on other sites. */
+export const scoredPoster = (title) => poster(title, posterScores(title));
+/** A poster with your own rating in the top corner and its scores on other sites. */
+export const ratedPoster = (title) => poster(title, `${title.rating === null ? '' : `<span class="grade">${title.rating}</span>`}${posterScores(title)}`);
+/** A poster with the name, your rating and the date under it. `note` replaces the date. */
+export const card = (title, note = whenWatched(title)) => titleLink(title, `${ratedPoster(title)}${title.status === STATUS.WATCHING ? '<em class="on-air">Watching</em>' : ''}
   <span class="info"><strong>${title.favorite ? FAVORITE_HEART : ''}${esc(fullTitle(title))}</strong>${stars(title.rating)}<small>${esc(note)}</small></span>`, 'card');
 
 const ARROW = { BACK: 'M10 2 4 8l6 6', ON: 'm6 2 6 6-6 6' };

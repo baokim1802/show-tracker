@@ -107,6 +107,17 @@ function playOpening(box) {
   for (const animation of box.getAnimations({ subtree: true })) animation.currentTime = elapsed;
 }
 
+/** Fills each strip of film up to its right end: one more poster than fits comes in, and all of them get a little smaller. A strip without more titles stays as it is. */
+function fillStrips(box) {
+  for (const strip of box.querySelectorAll('.frames')) {
+    const frames = [...strip.children];
+    const next = frames.findIndex((el) => el.offsetTop > frames[0].offsetTop); // the first one that went to a next row
+    if (next < 0) continue;
+    for (const el of frames.slice(next + 1)) el.remove();
+    strip.classList.add('full');
+  }
+}
+
 /** Puts a page's long list on the screen. A computer shows as many entries as fit, with arrows to the rest; a phone shows all of them. */
 function fillList() {
   const box = document.getElementById('results');
@@ -114,11 +125,12 @@ function fillList() {
   const list = box && pages.listOf(place);
   if (!list) return;
   const { look, items, cell, minWidth, rowHeight, posters, none, firstWide } = list;
-  const fits = (space, least) => Math.max(1, Math.floor((space + CELL_GAP) / (least + CELL_GAP)));
+  const share = (space, size) => (space + CELL_GAP) / (size + CELL_GAP);
+  const fits = (space, least) => Math.max(1, Math.floor(share(space, least)));
   let rows = fits(box.clientHeight, rowHeight);
-  // A tall row has a wide poster, so fewer of them fit next to each other.
+  // A tall row has a wide poster, so fewer of them fit next to each other. One more than fits comes in, and all of them get a little smaller to fill the row.
   const rowTall = (box.clientHeight - CELL_GAP * (rows - 1)) / rows;
-  const columns = fits(box.clientWidth, posters ? Math.max(minWidth, (rowTall - CARD_TEXT) * POSTER_SHAPE) : minWidth);
+  const columns = posters ? Math.ceil(share(box.clientWidth, Math.max(minWidth, (rowTall - CARD_TEXT) * POSTER_SHAPE))) : fits(box.clientWidth, minWidth);
   // The first entry takes the whole first row when there is room for a row under it.
   const wide = Boolean(firstWide) && rows > 1 && !PHONE.matches;
   const before = wide ? columns - 1 : 0; // places the wide entry takes besides its own
@@ -132,6 +144,7 @@ function fillList() {
   box.style.setProperty('--columns', columns);
   box.style.setProperty('--rows', rows);
   box.innerHTML = items.length ? `<div class="cells ${look}${wide && page === 0 ? ' first-wide' : ''}">${items.slice(from, to).map(cell).join('')}</div>` : empty(none);
+  if (!PHONE.matches) fillStrips(box); // on a phone the strips slide sideways
   if (list.premiere && items.length && !STILL.matches) playOpening(box);
   document.getElementById('pager').innerHTML = `<small>${last ? `${from + 1} to ${Math.min(items.length, to)} of ${items.length}` : items.length}</small>${last ? arrow('p', page - 1, 'Page before', page > 0) + arrow('p', page + 1, 'Next page', page < last, true) : ''}`;
 }
