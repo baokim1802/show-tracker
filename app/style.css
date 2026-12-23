@@ -320,6 +320,7 @@ code { font: 13px 'IBM Plex Mono', monospace; background: var(--panel); padding:
   .cells .card .poster { flex: 1; min-height: 0; max-width: 100%; align-self: flex-start; }
   .cells .card .info { flex: none; height: 84px; align-content: start; overflow: hidden; }
   .cells .strip { display: flex; flex-direction: column; min-height: 0; }
+  .cells.first-wide > :first-child { grid-column: 1 / -1; }
   .cells .reel { flex: 1; min-height: 0; display: flex; }
   .cells .frames { flex: 1; min-width: 0; }
   /* A film strip shows whole posters only: one that does not fit goes to a next row, which is cut away. */
@@ -331,7 +332,8 @@ code { font: 13px 'IBM Plex Mono', monospace; background: var(--panel); padding:
   .now { min-height: 0; padding-block: clamp(12px, 3vh, 40px) clamp(10px, 2vh, 28px); }
   .now .bill { flex-basis: clamp(104px, min(17vw, 22vh), 230px); }
   .now h2 { font-size: clamp(26px, min(5.2vw, 8vh), 62px); }
-  .now .turn { position: absolute; right: clamp(14px, 6vw, 90px); bottom: clamp(10px, 2vh, 28px); width: auto; margin: 0; }
+  /* The arrows stay within the middle 1150px, where the poster and the text are. */
+  .now .turn { position: absolute; right: max(clamp(14px, 6vw, 90px), (100% - 1150px) / 2); bottom: clamp(10px, 2vh, 28px); width: auto; margin: 0; }
   .strips { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; max-width: 1240px; width: 100%; margin: 0 auto; }
   .strips .frames { --poster: clamp(96px, 19vh, 190px); height: var(--poster); }
   .strips .frame { flex-basis: calc(var(--poster) * 2 / 3); }

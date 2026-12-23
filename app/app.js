@@ -95,22 +95,27 @@ function fillList() {
   const place = where();
   const list = box && pages.listOf(place);
   if (!list) return;
-  const { look, items, cell, minWidth, rowHeight, posters, none } = list;
+  const { look, items, cell, minWidth, rowHeight, posters, none, firstWide } = list;
   const fits = (space, least) => Math.max(1, Math.floor((space + CELL_GAP) / (least + CELL_GAP)));
   let rows = fits(box.clientHeight, rowHeight);
   // A tall row has a wide poster, so fewer of them fit next to each other.
   const rowTall = (box.clientHeight - CELL_GAP * (rows - 1)) / rows;
   const columns = fits(box.clientWidth, posters ? Math.max(minWidth, (rowTall - CARD_TEXT) * POSTER_SHAPE) : minWidth);
+  // The first entry takes the whole first row when there is room for a row under it.
+  const wide = Boolean(firstWide) && rows > 1 && !PHONE.matches;
+  const before = wide ? columns - 1 : 0; // places the wide entry takes besides its own
   // A few lists share the whole height.
-  if (!posters) rows = Math.min(rows, Math.max(1, Math.ceil(items.length / columns)));
+  if (!posters) rows = Math.min(rows, Math.max(1, Math.ceil((items.length + before) / columns)));
   const perPage = PHONE.matches ? Math.max(1, items.length) : columns * rows;
-  const last = Math.max(0, Math.ceil(items.length / perPage) - 1);
+  const last = Math.max(0, Math.ceil((items.length + before) / perPage) - 1);
   const page = Math.min(Number(place.params.get('p')) || 0, last);
+  const from = Math.max(0, page * perPage - before);
+  const to = (page + 1) * perPage - before;
   box.style.setProperty('--columns', columns);
   box.style.setProperty('--rows', rows);
-  box.innerHTML = items.length ? `<div class="cells ${look}">${items.slice(page * perPage, (page + 1) * perPage).map(cell).join('')}</div>` : empty(none);
+  box.innerHTML = items.length ? `<div class="cells ${look}${wide && page === 0 ? ' first-wide' : ''}">${items.slice(from, to).map(cell).join('')}</div>` : empty(none);
   if (list.premiere && items.length && !curtainOpened && !STILL.matches) openCurtain(box);
-  document.getElementById('pager').innerHTML = `<small>${last ? `${page * perPage + 1} to ${Math.min(items.length, (page + 1) * perPage)} of ${items.length}` : items.length}</small>${last ? arrow('p', page - 1, 'Page before', page > 0) + arrow('p', page + 1, 'Next page', page < last, true) : ''}`;
+  document.getElementById('pager').innerHTML = `<small>${last ? `${from + 1} to ${Math.min(items.length, to)} of ${items.length}` : items.length}</small>${last ? arrow('p', page - 1, 'Page before', page > 0) + arrow('p', page + 1, 'Next page', page < last, true) : ''}`;
 }
 
 /** Shows another title in the large panel on Home. */

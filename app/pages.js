@@ -135,11 +135,11 @@ const score = (titles) => { const mean = meanRating(titles); return mean === nul
 const favorites = () => state.titles.filter((t) => t.favorite).sort(newestFirst);
 const marquee = ({ name, href, titles, none, heart }) => `<section class="strip"><div class="top"><h2><a href="${href}">${heart ? FAVORITE_HEART : ''}${esc(name)}</a></h2><small>${line(plural(titles.length, 'title'), score(titles))}</small><a class="under" href="${href}">Open</a></div>
   ${titles.length ? reel(titles.slice(0, ON_THE_REEL), esc(name)) : empty(none)}</section>`;
-/** Your favorites, your own lists, and at the end everything you rated high. */
+/** Everything you rated high, then your favorites and your own lists. */
 const marquees = () => [
+  { name: 'Top rated', href: link('library', { shelf: SHELF.TOP_RATED }), titles: state.titles.filter((t) => t.rating >= TOP_RATING).sort(SORTERS[SORT.RATING]), none: `Titles you rate ${TOP_RATING} or more show up here.` },
   { name: favoritesTitle(), href: '#/favorites', titles: favorites(), none: 'Nothing here yet. Open it to choose titles.', heart: true },
   ...state.lists.map((l) => ({ name: l.name, href: `#/list/${l.id}`, titles: l.titles.toSorted(newestFirst), none: 'Nothing on this list yet. Open it to choose titles.' })),
-  { name: 'Top rated', href: link('library', { shelf: SHELF.TOP_RATED }), titles: state.titles.filter((t) => t.rating >= TOP_RATING).sort(SORTERS[SORT.RATING]), none: `Titles you rate ${TOP_RATING} or more show up here.` },
 ];
 
 export const favoritesPage = () => listPage(`${back}<h1>${FAVORITE_HEART}${esc(favoritesTitle())}</h1><button class="btn primary" data-do="favorites-sheet">Choose titles</button>`);
@@ -151,11 +151,11 @@ export function list(id) {
   return listPage(`${back}<h1>${esc(l.name)}</h1><button class="btn primary" data-do="choose-titles" data-id="${l.id}">Choose titles</button><button class="btn" data-do="edit-list" data-id="${l.id}">Rename</button>`);
 }
 
-/** The long list on a page: its entries, how to draw one, and the least room one needs. Null for pages without one. */
+/** The long list on a page: its entries, how to draw one, and the least room one needs. With `firstWide` the first entry gets a row of its own on a computer. Null for pages without one. */
 export function listOf({ page, id, params }) {
   if (page === 'library') return { ...CARD, look: 'cards', items: libraryTitles(params), cell: (t) => card(t), none: 'No title found.' };
   if (page === 'favorites') return { ...CARD, look: 'cards', premiere: true, items: favorites(), cell: (t) => card(t), none: 'Nothing here yet. Press "Choose titles".' };
-  if (page === 'lists') return { ...MARQUEE, look: 'marquees', items: marquees(), cell: marquee };
+  if (page === 'lists') return { ...MARQUEE, look: 'marquees', firstWide: true, items: marquees(), cell: marquee };
   const l = page === 'list' && state.lists.find((x) => x.id === id);
   return l ? { ...CARD, look: 'cards', items: l.titles.toSorted(newestFirst), cell: (t) => card(t), none: 'Nothing on this list yet. Press "Choose titles".' } : null;
 }
