@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="themes.css">
   <link rel="stylesheet" href="opening.css">
+  <link rel="stylesheet" href="friends.css">
   <script>
     // Apply the saved look before the first paint, so there is no flash.
     try { var t = localStorage.getItem('show:theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -30,6 +31,7 @@
   </header>
   <p id="offline" hidden>You are offline. This is the last saved copy.</p>
   <main id="main"><p class="loading">Opening your tracker…</p></main>
+  <div id="friend" aria-hidden="true"></div>
   <dialog id="sheet"></dialog>
   <dialog id="ask"></dialog>
   <div id="tip" role="tooltip" hidden></div>

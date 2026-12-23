@@ -11,6 +11,7 @@ A movie and TV show tracker for the web and iPhone. It keeps your titles, dates,
 - **Lists:** Top rated on top (everything you rated 9 or more), then your favorites and your own lists, such as All Time Greats
 - **Stats:** movies and shows per month and per year, your ratings, your top 5, genres, services and languages
 - **No scrolling on a computer:** every page fits the screen. A long list shows as many posters as fit, with < and > (or the arrow keys) to the rest. A phone shows the whole list and scrolls
+- **A friend in every look:** now and then somebody crosses the bottom of the screen, stops to look around and goes on: a mouse with a flashlight (Premiere), a detective cat (Film noir), a video game bunny that collects coins (Neon), a bucket of popcorn (Matinee) or a puppy in an open car (Drive-in). Click it and it gives you a heart. When your device is set to reduce motion, nobody comes
 - **Settings:** the name of your tracker, the name of your favorites list, five looks (Premiere, Film noir, Neon, Matinee, Drive-in), import, backup and Shortcut keys
 - **iPhone Shortcuts:** add a title, or mark what you are watching as watched, without opening the app
 - **Import from Notion**, a backup file, and an offline copy to look things up without internet
@@ -115,7 +116,7 @@ A key can only add, move and list titles. Delete it in Settings to turn it off.
 ## Layout
 
 ```
-app/                      the website: app.js (actions), pages.js (screens), data.js (your tracker), themes.css (the looks), opening.css (the opening of your favorites), …
+app/                      the website: app.js (actions), pages.js (screens), data.js (your tracker), themes.css (the looks), opening.css (the opening of your favorites), friends.js and friends.css (the friend of each look), …
 supabase/schema.sql       tables, privacy rules and the functions that change several rows together
 supabase/functions/       show-api (lookups and Shortcuts); _shared/rules.js is also used by the website
 scripts/                  build

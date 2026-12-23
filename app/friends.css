@@ -1,0 +1,102 @@
+/* The little friend of each look, and what it finds or leaves along the way. friends.js draws them and says when a friend comes, where it stops (--stop) and how long each part takes (--in, --wait, --out). */
+
+/* The strip they cross. It lies on top of the page, and only the friend itself can be clicked. */
+#friend { position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; height: 110px; overflow-x: clip; pointer-events: none; }
+#friend.back { transform: scaleX(-1); }
+.friend { position: absolute; left: 0; bottom: 2px; width: 130px; transform: translateX(-100%); animation: friend-in var(--in) linear, friend-out var(--out) linear calc(var(--in) + var(--wait)) forwards, friend-waits var(--wait) var(--in); }
+@keyframes friend-in { to { transform: translateX(var(--stop)); } }
+@keyframes friend-waits { from, to { transform: translateX(var(--stop)); } }
+@keyframes friend-out { from { transform: translateX(var(--stop)); } to { transform: translateX(100vw); } }
+.friend > svg { display: block; width: 84px; margin: 0 auto; overflow: visible; pointer-events: auto; cursor: pointer; }
+.friend svg [class] { transform-box: fill-box; }
+.beam { pointer-events: none; }
+
+/* Legs go back and forth, and stand still while the friend waits. */
+.friend .leg { transform-origin: 50% 0; animation: friend-step var(--step, .5s) ease-in-out infinite alternate, friend-stands var(--wait) var(--in); }
+.friend .leg.other { animation-direction: alternate-reverse, normal; }
+@keyframes friend-step { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+@keyframes friend-stands { from, to { transform: none; } }
+.friend .body { transform-origin: 50% 100%; animation: friend-bob calc(var(--step, .5s) / 2) ease-in-out infinite alternate, friend-stands var(--wait) var(--in); }
+@keyframes friend-bob { to { transform: translateY(-2.5px); } }
+.friend .eyes { transform-origin: 50% 50%; animation: friend-blink 3.1s infinite; }
+@keyframes friend-blink { 0%, 93%, 100% { transform: none; } 96% { transform: scaleY(.1); } }
+
+/* A click: everything holds still, the friend jumps and a heart goes up. */
+#friend:has(.love) :is(.friend, .friend *, .found) { animation-play-state: paused; }
+#friend .friend:has(.love) > svg { transform-origin: 50% 100%; animation: friend-jump .5s ease-out 2; animation-play-state: running; }
+#friend .friend .love { position: absolute; left: calc(50% - 13px); bottom: 74px; width: 26px; color: #ff4d6d; animation: friend-love 1.2s ease-out forwards; animation-play-state: running; }
+.love .heart-shape { display: block; }
+@keyframes friend-jump { 0%, 100% { transform: none; } 15% { transform: scale(1.1, .86); } 50% { transform: translateY(-20px) scale(.96, 1.06); } 88% { transform: scale(1.06, .93); } }
+@keyframes friend-love { 0% { transform: scale(0); } 30% { transform: translateY(-8px) scale(1.2); opacity: 1; } 100% { transform: translateY(-46px) scale(1); opacity: 0; } }
+
+/* The things along the way: each one shows up, or goes, when the friend gets there (--at). */
+.found { position: absolute; bottom: 4px; opacity: 0; animation: found-fades 2.4s ease-out var(--at); }
+@keyframes found-fades { 0% { opacity: 0; } 8%, 50% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- Premiere: the mouse shines a flashlight around, and leaves gold dust ---------- */
+
+[data-theme="premiere"] .friend .tail { transform-origin: 100% 80%; animation: tail-sway .9s ease-in-out infinite alternate; }
+@keyframes tail-sway { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
+[data-theme="premiere"] .friend .torch { transform-origin: 0 50%; animation: torch-search var(--wait) ease-in-out var(--in); }
+@keyframes torch-search { 0%, 100% { transform: none; } 25%, 40% { transform: rotate(-26deg); } 65%, 80% { transform: rotate(7deg); } }
+[data-theme="premiere"] .friend .head { transform-origin: 50% 90%; animation: head-follows var(--wait) ease-in-out var(--in); }
+@keyframes head-follows { 0%, 100% { transform: none; } 25%, 40% { transform: rotate(-8deg); } 65%, 80% { transform: rotate(5deg); } }
+[data-theme="premiere"] .found { width: 12px; height: 12px; background: #ffd977; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+
+/* ---------- Film noir: the cat sneaks, looks left and right, and leaves paw prints ---------- */
+
+[data-theme="noir"] .friend { --step: .62s; }
+[data-theme="noir"] .friend .tail { transform-origin: 90% 95%; animation: tail-sway 1.3s ease-in-out infinite alternate; }
+[data-theme="noir"] .friend .head { transform-origin: 40% 90%; animation: friend-bob .62s ease-in-out infinite alternate; }
+[data-theme="noir"] .friend .pupils { animation: cat-looks var(--wait) ease-in-out var(--in); }
+@keyframes cat-looks { 0%, 100% { transform: none; } 15%, 40% { transform: translateX(-4.5px); } 55%, 85% { transform: translateX(1.5px); } }
+[data-theme="noir"] .friend .hat { transform-origin: 50% 100%; animation: hat-tip var(--wait) ease-in-out var(--in); }
+@keyframes hat-tip { 0%, 60%, 100% { transform: none; } 72%, 84% { transform: translateY(-7px) rotate(-9deg); } }
+[data-theme="noir"] .found { width: 15px; height: 13px; background: radial-gradient(ellipse 4.5px 3.6px at 50% 70%, #ece8dfa6 95%, transparent), radial-gradient(circle 1.8px at 15% 42%, #ece8dfa6 95%, transparent), radial-gradient(circle 1.8px at 38% 18%, #ece8dfa6 95%, transparent), radial-gradient(circle 1.8px at 62% 18%, #ece8dfa6 95%, transparent), radial-gradient(circle 1.8px at 85% 42%, #ece8dfa6 95%, transparent); transform: rotate(90deg); }
+
+/* ---------- Neon: the bunny hops from coin to coin ---------- */
+
+[data-theme="neon"] .friend { --step: .38s; }
+[data-theme="neon"] .friend > svg { width: 77px; filter: drop-shadow(0 0 7px #ff3ea5b3); }
+[data-theme="neon"] .friend .body { animation: bunny-hop var(--step) steps(6) infinite, friend-stands var(--wait) var(--in); }
+@keyframes bunny-hop { 0%, 100% { transform: none; } 50% { transform: translateY(-4px); } }
+[data-theme="neon"] .legs.together { animation: legs-turn var(--step) steps(1) infinite, legs-hidden var(--wait) var(--in); }
+[data-theme="neon"] .legs.apart { opacity: 0; animation: legs-turn var(--step) steps(1) infinite reverse, legs-hidden var(--wait) var(--in); }
+[data-theme="neon"] .legs.still { opacity: 0; animation: legs-shown var(--wait) var(--in); }
+@keyframes legs-turn { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes legs-shown { from, to { opacity: 1; } }
+@keyframes legs-hidden { from, to { opacity: 0; } }
+[data-theme="neon"] .found { bottom: 26px; width: 16px; height: 20px; background: linear-gradient(#fff8c9, #fff8c9) 5px 5px / 3px 10px no-repeat, #ffe45e; box-shadow: 0 0 10px #ffe45e99; opacity: 1; clip-path: polygon(25% 0, 75% 0, 75% 12%, 100% 12%, 100% 88%, 75% 88%, 75% 100%, 25% 100%, 25% 88%, 0 88%, 0 12%, 25% 12%); animation: coin-turn .8s steps(4) infinite alternate, coin-taken .35s ease-out var(--at) forwards; }
+@keyframes coin-turn { to { transform: scaleX(.15); } }
+@keyframes coin-taken { to { transform: translateY(-46px); opacity: 0; } }
+
+/* ---------- Matinee: the popcorn waddles, waves and pops, and drops a piece here and there ---------- */
+
+[data-theme="matinee"] .friend { --step: .44s; }
+[data-theme="matinee"] .friend .body { animation: waddle var(--step) ease-in-out infinite alternate, friend-stands var(--wait) var(--in); }
+@keyframes waddle { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+[data-theme="matinee"] .friend .arm:not(.back) { transform-origin: 0 100%; animation: popcorn-waves calc(var(--wait) / 6) ease-in-out var(--in) 6 alternate; }
+@keyframes popcorn-waves { from { transform: rotate(-30deg); } to { transform: rotate(25deg); } }
+[data-theme="matinee"] .friend .pop path { animation: popcorn-pops calc(var(--wait) / 3) ease-out var(--in) 3; }
+[data-theme="matinee"] .friend .pop path:nth-child(2) { animation-delay: calc(var(--in) + .15s); }
+[data-theme="matinee"] .friend .pop path:nth-child(3) { animation-delay: calc(var(--in) + .3s); }
+@keyframes popcorn-pops { 0%, 100% { translate: 0 0; } 45% { translate: 0 -24px; } }
+[data-theme="matinee"] .found { width: 13px; height: 12px; background: radial-gradient(circle 4px at 4px 4px, #fffaf0 90%, transparent), radial-gradient(circle 4px at 9px 4px, #ffe08a 90%, transparent), radial-gradient(circle 4px at 6px 8px, #fffaf0 90%, transparent); filter: drop-shadow(0 0 1px #3b1d16); }
+
+/* ---------- Drive-in: the puppy drives by with its ears in the wind ---------- */
+
+[data-theme="drive-in"] .friend > svg { width: 118px; }
+[data-theme="drive-in"] .friend .body { animation: friend-bob .17s ease-in-out infinite alternate, friend-stands var(--wait) var(--in); }
+[data-theme="drive-in"] .friend .wheel { transform-origin: 50% 50%; animation: wheel-turns .5s linear infinite, friend-stands var(--wait) var(--in); }
+@keyframes wheel-turns { to { transform: rotate(360deg); } }
+[data-theme="drive-in"] .friend .ear { transform-origin: 90% 25%; animation: ear-flaps .24s ease-in-out infinite alternate, ear-hangs var(--wait) ease-in-out var(--in); }
+@keyframes ear-flaps { from { transform: rotate(8deg); } to { transform: rotate(30deg); } }
+@keyframes ear-hangs { 12%, 90% { transform: rotate(-22deg); } }
+[data-theme="drive-in"] .friend .scarf { transform-origin: 100% 50%; animation: ear-flaps .3s ease-in-out infinite alternate-reverse, ear-hangs var(--wait) ease-in-out var(--in); }
+[data-theme="drive-in"] .friend .head { transform-origin: 50% 100%; animation: puppy-looks var(--wait) ease-in-out var(--in); }
+@keyframes puppy-looks { 0%, 100% { transform: none; } 20%, 45% { transform: rotate(-9deg); } 60%, 85% { transform: rotate(8deg); } }
+[data-theme="drive-in"] .found { bottom: 8px; width: 16px; height: 16px; border-radius: 50%; background: #d8d0e680; animation: puff .75s ease-out calc(var(--at) + .25s); }
+@keyframes puff { 0% { opacity: .9; transform: scale(.4); } 100% { opacity: 0; transform: translateY(-18px) scale(1.7); } }
+
+/* A phone has its menu at the bottom, so the friend walks on top of it. */
+@media (max-width: 700px) { #friend { bottom: calc(48px + env(safe-area-inset-bottom)); } }

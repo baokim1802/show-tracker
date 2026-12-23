@@ -1,6 +1,7 @@
 // Starts the app: sign-in, the menu, which page to show, and what every button does.
 import { watchTips } from './charts.js';
 import * as data from './data.js';
+import { inviteFriend } from './friends.js';
 import { ensureSignedIn } from './login.js';
 import { readNotionExport } from './notion-import.js';
 import * as pages from './pages.js';
@@ -84,6 +85,7 @@ function draw() {
   $main.querySelector('.tools [aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); // the row slides sideways on a phone
   fillList();
   turnByItself();
+  if (!STILL.matches) inviteFriend(data.theme());
 }
 
 let openingAt = null; // when the opening of your favorites started; it plays once each time you come there
