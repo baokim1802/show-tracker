@@ -81,8 +81,12 @@ export function whenWatched(title) {
 /** A poster with the name, your rating and the date under it. `note` replaces the date. */
 /** The heart of a title on your favorites list. The mark after it keeps an iPhone from drawing it as an emoji. */
 export const FAVORITE_HEART = '<i class="fav-heart" aria-hidden="true">♥\uFE0E</i> ';
+/** The short name of The Movie Database, shown in front of its score. */
+export const TMDB_NAME = 'TMDB';
+/** Your rating on the corner of a poster, with the score on TMDB under it. */
+const grades = (title) => `<span class="grades">${title.rating === null ? '' : `<b class="grade">${title.rating}</b>`}${title.tmdb_score === null ? '' : `<b class="grade tmdb">${TMDB_NAME} ${title.tmdb_score}</b>`}</span>`;
 export const card = (title, note = whenWatched(title)) => titleLink(title, `${poster(title)}${title.status === STATUS.WATCHING ? '<em class="on-air">Watching</em>' : ''}
-  ${title.rating === null ? '' : `<b class="grade">${title.rating}</b>`}
+  ${grades(title)}
   <span class="info"><strong>${title.favorite ? FAVORITE_HEART : ''}${esc(fullTitle(title))}</strong>${stars(title.rating)}<small>${esc(note)}</small></span>`, 'card');
 
 const ARROW = { BACK: 'M10 2 4 8l6 6', ON: 'm6 2 6 6-6 6' };

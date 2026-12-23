@@ -3,6 +3,7 @@
 /* ---------- Premiere: a red velvet theater with a gold marquee ---------- */
 
 :root, [data-theme="premiere"] {
+  color-scheme: dark; /* the browser draws its own parts to match: the calendar button of a date, checkboxes, scrollbars */
   --bg: #12080a; --bar: #1a0b0ef2; --panel: #ffffff0f; --field: #0000004d; --sheet: #1f0e12;
   --ink: #f6ead8; --dim: #b79f8d; --line: #ffffff24; --danger: #ff7b7b;
   --accent: #e9b949; --accent-ink: #2a1700; --second: #b3202f;
@@ -37,6 +38,7 @@
 /* ---------- Film noir: black and white, blinds on the wall, grain on the film ---------- */
 
 [data-theme="noir"] {
+  color-scheme: dark;
   --bg: #0c0c0c; --bar: #0c0c0cf2; --panel: #ffffff12; --field: #00000066; --sheet: #161616;
   --ink: #ece8df; --dim: #8f8a80; --line: #ffffff2b; --danger: #d9d2c5;
   --accent: #ece8df; --accent-ink: #0c0c0c; --second: #77736b;
@@ -63,6 +65,7 @@ html[data-theme="noir"] .btn:not(.primary) { background: none; }
 /* ---------- Neon: a video store sign at night ---------- */
 
 [data-theme="neon"] {
+  color-scheme: dark;
   --bg: #0a0518; --bar: #0a0518f2; --panel: #ffffff10; --field: #00000080; --sheet: #150a2e;
   --ink: #f3eaff; --dim: #a394cc; --line: #2de2e64d; --danger: #ff8fa3;
   --accent: #2de2e6; --accent-ink: #04121a; --second: #ff3ea5;
@@ -90,6 +93,7 @@ html[data-theme="neon"] :is(h1, h2, figcaption) { line-height: 1.2; }
 /* ---------- Matinee: a sunny afternoon at the cinema, popcorn in hand ---------- */
 
 [data-theme="matinee"] {
+  color-scheme: light;
   --bg: #f8ecd4; --bar: #fffaf0; --panel: #fffaf0; --field: #fff; --sheet: #fff8ea;
   --ink: #3b1d16; --dim: #8a6a5c; --line: #e0cba6; --danger: #b3261e;
   --accent: #c8102e; --accent-ink: #fff; --second: #e9a820;
@@ -119,6 +123,7 @@ html[data-theme="matinee"] .yr, html[data-theme="matinee"] .all { --ticket: #e9a
 /* ---------- Drive-in: a big screen under the evening sky ---------- */
 
 [data-theme="drive-in"] {
+  color-scheme: dark;
   --bg: #100c2c; --bar: #100c2cd9; --panel: #ffffff17; --field: #00000059; --sheet: #221a4a;
   --ink: #fff3e0; --dim: #c9bbdb; --line: #ffffff33; --danger: #ffa3a3;
   --accent: #ffd166; --accent-ink: #2a1a00; --second: #ff8c61;

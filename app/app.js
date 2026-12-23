@@ -245,6 +245,7 @@ function editSheet(t) {
   openSheet('Edit', form('edit', t.id, `<div class="grid">
     ${field('Title', 'title', { value: t.title, required: true })}
     ${field('Seasons or movies watched', 'watched_part', { value: t.watched_part, attrs: 'placeholder="S1-4"' })}
+    ${field('Original title', 'original_title', { value: t.original_title })}
     ${choice('Type', 'kind', kinds, t.kind, { required: true })}
     ${ratingField(t.rating)}
     <div class="pair">${field('Service', 'service', { value: t.service, attrs: 'list="services"' })}${serviceList()}${field('Language', 'language', { value: t.language, attrs: 'list="languages"' })}${languageList()}</div>
@@ -252,7 +253,6 @@ function editSheet(t) {
     ${field('Cast (comma between names)', 'actors', { value: t.actors.join(', ') })}
     <div class="pair">${field('Year it came out', 'release_year', { value: t.release_year, type: 'number', attrs: 'step="1"' })}${field('Minutes (movie or one episode)', 'runtime', { value: t.runtime, type: 'number', attrs: 'min="1" step="1"' })}</div>
     <div class="pair">${field('Seasons', 'season_count', { value: t.season_count, type: 'number', attrs: 'min="1" step="1"' })}${field('Episodes', 'episode_count', { value: t.episode_count, type: 'number', attrs: 'min="1" step="1"' })}</div>
-    ${field('Original title', 'original_title', { value: t.original_title })}
     ${field('About', 'description', { value: t.description, type: 'textarea' })}
     ${field('My notes', 'notes', { value: t.notes, type: 'textarea' })}
     ${state.lists.length ? `<fieldset class="field"><legend>Lists</legend><div class="row">${state.lists.map(onList).join('')}</div></fieldset>` : ''}</div>
@@ -406,8 +406,8 @@ const row = (action, label, note = '') => `<li><button data-do="${action}">${lab
 
 function settingsSheet() {
   const left = data.missingDetails().length;
-  openSheet('Settings', `${form('names', '', `${field('Name of your tracker', 'name', { value: data.trackerName(), required: true, attrs: `maxlength="${data.MAX_NAME}"` })}
-      ${field('Name of your favorites list', 'favorites', { value: data.favoritesTitle(), attrs: `maxlength="${data.MAX_NAME}"`, hint: `The titles with a heart, in Lists. Leave it empty for "${data.DEFAULT_FAVORITES_TITLE}".` })}${buttons()}`)}
+  openSheet('Settings', `${form('names', '', `<div class="names">${field('Name of your tracker', 'name', { value: data.trackerName(), required: true, attrs: `maxlength="${data.MAX_NAME}"` })}
+      ${field('Name of your favorites list', 'favorites', { value: data.favoritesTitle(), attrs: `maxlength="${data.MAX_NAME}"`, hint: `The titles with a heart, in Lists. Leave it empty for "${data.DEFAULT_FAVORITES_TITLE}".` })}</div>${buttons()}`)}
     ${themeChoice()}
     <ul class="list">${row('fill-sheet', 'Fill in missing details', bulk ? 'Working…' : left || '')}${row('import-sheet', 'Import from Notion')}${row('keys-sheet', 'iPhone Shortcuts')}${row('backup', 'Download a backup', 'Everything except pictures')}${row('sign-out', 'Sign out', esc(db.user.email))}</ul>
     <p class="credit"><img src="tmdb.svg" alt="TMDB" width="64"> This product uses the TMDB API but is not endorsed or certified by TMDB. Posters and details come from The Movie Database.</p>`);
