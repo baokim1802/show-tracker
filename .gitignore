@@ -1,0 +1,10 @@
+node_modules/
+/dist/
+*.tmp
+
+# Your Notion export: personal, keep it on this computer
+/notion_export/
+
+# The Supabase CLI's own files
+supabase/.temp/
+.env

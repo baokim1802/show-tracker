@@ -1,0 +1,118 @@
+// Small building blocks shared by all pages.
+import { KIND_LABEL, MAX_RATING, STATUS, STATUS_LABEL, fullTitle } from './rules.js';
+import { daysBetween, lastFinished, timesWatched, today } from './stats.js';
+
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESCAPES[c]);
+
+/** Text to search in: no capitals and no accents, so "vinh da" finds "Vĩnh Dạ". */
+export const plain = (s) => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+
+export const showDay = (day, options = { day: 'numeric', month: 'short', year: 'numeric' }) =>
+  new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+export const monthName = (month, style = 'long') => showDay(`2000-${String(month).padStart(2, '0')}-01`, { month: style });
+export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+export const link = (path, params) => `#/${path}?${new URLSearchParams(params)}`;
+/** Words with a dot between them. Empty ones are left out. */
+export const line = (...words) => words.filter(Boolean).map(esc).join(' · ');
+
+const TOAST_MS = 4000;
+let toastTimer;
+export function toast(message, isError = false) {
+  const el = document.getElementById('toast');
+  el.textContent = message;
+  el.className = isError ? 'show err' : 'show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, TOAST_MS);
+}
+
+const sheet = () => document.getElementById('sheet');
+export function openSheet(title, body) {
+  sheet().innerHTML = `<header><h2>${esc(title)}</h2><button class="icon" data-do="close" aria-label="Close">✕</button></header>${body}`;
+  if (!sheet().open) sheet().showModal();
+  sheet().scrollTop = 0;
+}
+export const closeSheet = () => sheet().close();
+
+/** Asks before something is deleted. Resolves to true or false. */
+export function ask(question, yes) {
+  const box = document.getElementById('ask');
+  box.innerHTML = `<form method="dialog"><p>${esc(question)}</p><footer><button class="btn" value="">Keep it</button><button class="btn primary" value="yes">${esc(yes)}</button></footer></form>`;
+  box.returnValue = '';
+  box.showModal();
+  return new Promise((resolve) => box.addEventListener('close', () => resolve(box.returnValue === 'yes'), { once: true }));
+}
+
+const loaded = new Set(); // addresses of the pictures that were on the screen before
+/** A picture that fades in when it arrives. One you have seen already is there at once. */
+export const picture = (url) => `<img src="${esc(url)}" alt="" referrerpolicy="no-referrer" ${loaded.has(url) ? 'class="here" decoding="sync"' : 'loading="lazy"'}>`;
+export function watchPictures() {
+  document.addEventListener('load', ({ target }) => { // pictures do not pass this event on, so it is caught on the way down
+    if (target.tagName !== 'IMG') return;
+    loaded.add(target.getAttribute('src'));
+    target.classList.add('here');
+  }, true);
+  document.addEventListener('error', ({ target }) => target.classList?.add('missing'), true);
+}
+
+const SHADES = 6;
+/** One of the drawn poster colors, always the same one for the same text. */
+const shadeOf = (text) => `shade${[...text].reduce((n, c) => n + c.codePointAt(0), 0) % SHADES}`;
+/** A poster, or a drawn one with the name while there is no picture. */
+export const poster = (title) => (title.poster_url
+  ? `<span class="poster">${picture(title.poster_url)}</span>`
+  : `<span class="poster drawn ${shadeOf(title.title)}"><i>${esc(KIND_LABEL[title.kind])}</i><b>${esc(title.title)}</b></span>`);
+
+const PERCENT = 100;
+/** Five stars filled as far as the rating goes: 8.5 out of 10 fills four and a quarter. */
+export const stars = (rating) => (rating === null ? '' : `<span class="stars" role="img" aria-label="${rating} out of ${MAX_RATING}" style="--fill:${(rating / MAX_RATING) * PERCENT}%">★★★★★</span>`);
+
+export const titleLink = (title, inner, cls = '') => `<a class="${cls}" href="#/title/${title.id}">${inner}</a>`;
+
+/** When you watched it: the last day, the day you are on, or its status. */
+export function whenWatched(title) {
+  const open = title.watches.find((w) => !w.finished_on);
+  if (title.status === STATUS.WATCHING && open) return `Day ${daysBetween(open.started_on, today())}`;
+  if (title.status !== STATUS.WATCHED || !lastFinished(title)) return STATUS_LABEL[title.status];
+  const times = timesWatched(title);
+  return showDay(lastFinished(title)) + (times > 1 ? `, ${times} times` : '');
+}
+
+/** A poster with the name, your rating and the date under it. `note` replaces the date. */
+export const card = (title, note = whenWatched(title)) => titleLink(title, `${poster(title)}${title.status === STATUS.WATCHING ? '<em class="on-air">Watching</em>' : ''}
+  ${title.rating === null ? '' : `<b class="grade">${title.rating}</b>`}
+  <span class="info"><strong>${esc(fullTitle(title))}</strong>${stars(title.rating)}<small>${esc(note)}</small></span>`, 'card');
+
+const ARROW = { BACK: 'M10 2 4 8l6 6', ON: 'm6 2 6 6-6 6' };
+/** A round < or > button that sets `name` in the address to `value`. */
+export const arrow = (name, value, label, enabled = true, next = false) => `<button class="arrow" data-do="set" data-way="${next ? 'next' : 'back'}" data-name="${name}" data-value="${value}" aria-label="${label}" title="${label}" ${enabled ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${next ? ARROW.ON : ARROW.BACK}"/></svg></button>`;
+
+export const empty = (text) => `<p class="empty">${text}</p>`;
+
+export const chips = (items, href) => items.map((x) => (href ? `<a class="chip" href="${esc(href(x))}">${esc(x)}</a>` : `<span class="chip">${esc(x)}</span>`)).join('');
+
+// ---------- form fields ----------
+
+const STAR = ' <span class="star" aria-hidden="true">*</span>';
+
+/** A labelled field. Required ones get a red star after the title. */
+export function field(label, name, { value = '', type = 'text', required = false, attrs = '', hint = '' } = {}) {
+  const shared = `id="f-${name}" name="${name}" ${required ? 'required' : ''} ${attrs}`;
+  const input = type === 'textarea' ? `<textarea ${shared} rows="4">${esc(value)}</textarea>` : `<input type="${type}" ${shared} value="${esc(value)}">`;
+  return `<div class="field"><label for="f-${name}">${esc(label)}${required ? STAR : ''}</label>${input}${hint ? `<small>${hint}</small>` : ''}</div>`;
+}
+
+export function select(label, name, options, value = '') {
+  const items = options.map(([v, text]) => `<option value="${esc(v)}" ${String(v) === String(value ?? '') ? 'selected' : ''}>${esc(text)}</option>`).join('');
+  return `<div class="field"><label for="f-${name}">${esc(label)}</label><select id="f-${name}" name="${name}">${items}</select></div>`;
+}
+
+/** Round buttons to choose one of a few values. */
+export const choice = (label, name, options, value = '', { required = false, attrs = '' } = {}) => `<fieldset class="field"><legend>${esc(label)}${required ? STAR : ''}</legend><div class="row">${options.map(([v, text]) => `<label class="chip"><input type="radio" name="${name}" value="${esc(v)}" ${v === value ? 'checked' : ''} ${required ? 'required' : ''} ${attrs}>${esc(text)}</label>`).join('')}</div></fieldset>`;
+
+export const suggestions = (id, items) => `<datalist id="${id}">${items.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`;
+
+export const STATUSES = [STATUS.WATCHING, STATUS.WATCHLIST, STATUS.WATCHED, STATUS.STOPPED].map((s) => [s, STATUS_LABEL[s]]);
+
+/** "a, b" -> ['a', 'b'] */
+export const splitList = (text) => [...new Set(text.split(',').map((x) => x.trim()).filter(Boolean))];

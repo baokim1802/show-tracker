@@ -1,0 +1,116 @@
+# 🎬 Show Tracker
+
+A movie and TV show tracker for the web and iPhone. It keeps your titles, dates, ratings, lists and notes in your own
+[Supabase](https://supabase.com) database, and fills in posters, cast, genres and more from [The Movie Database](https://www.themoviedb.org) (TMDB).
+
+- **Home:** what you are watching, large, with a scene from it behind (it turns to the next one by itself, or use < and >), your latest titles on a strip of film, your watchlist, and the year in numbers
+- **Library:** every title with its poster, your rating as stars and the date, with search (accents don't matter) and filters by status, movie or show, service, language, year and genre
+- **Add a title:** type the name and choose the right one from TMDB's matches, so "The Host" from 2013 is not mixed up with the one from 2006. Write seasons after the name to track them on their own: `Squid Game (S1-2)`
+- **One title:** poster, details, your rating, notes and photos, and a ticket for each time you watched it. **Wrong title?** chooses another TMDB entry; **Change poster** offers its other posters and scenes, or your own picture
+- **Lists:** your own lists, such as All Time Greats, and Top rated: everything you rated 9 or more
+- **Stats:** movies and shows per month and per year, your ratings, your top 5, genres, services and languages
+- **Settings:** the name of your tracker, five looks (Premiere, Film noir, Neon, Matinee, Drive-in), import, backup and Shortcut keys
+- **iPhone Shortcuts:** add a title, or mark what you are watching as watched, without opening the app
+- **Import from Notion**, a backup file, and an offline copy to look things up without internet
+
+## Set it up
+
+You need Node 26 or newer (`nvm use`). There is nothing to install.
+
+### 1. Database
+
+The tracker can share one Supabase project with your other personal apps: everything it creates starts with `show`.
+One account signs in to all of them.
+
+1. **SQL Editor → New query**: paste all of [`supabase/schema.sql`](supabase/schema.sql) and run it.
+2. **Authentication → URL Configuration → Redirect URLs**: add your website (`https://<you>.github.io/<repo>/`) and `http://localhost:4343/`.
+3. Put the **Project URL** and the **publishable key** (Project Settings → API Keys) into `supabase.config.json`. Both are safe to publish: without a sign-in they open nothing. Never put a secret key there.
+
+In a new project also turn **off** "Allow new users to sign up" (Authentication → Sign In / Providers) and add your own account (Authentication → Users → Add user).
+
+Try it with `npm start`, then open http://localhost:4343.
+
+### 2. The Movie Database key
+
+1. Make a free account at [themoviedb.org](https://www.themoviedb.org/signup).
+2. Open [Settings → API](https://www.themoviedb.org/settings/api) and ask for an API key (choose personal use).
+3. Copy the **API Read Access Token** (the long one) and save it in Supabase under **Edge Functions → Secrets** as `TMDB_API_TOKEN`.
+
+The key is free for personal use. Without it the tracker still works; titles just have no posters or details.
+
+### 3. Function (lookups and Shortcuts)
+
+```bash
+npx supabase login
+npx supabase functions deploy show-api --use-api --remote=<project id>
+```
+
+The project id is the first part of the Project URL.
+
+### 4. Website
+
+Push to GitHub, then in the repository set **Settings → Pages → Source** to **GitHub Actions**. Every push to `main` publishes the site.
+Your titles are not in the repository; they stay in Supabase.
+
+On the iPhone, open the site in Safari → **Share → Add to Home Screen**.
+
+### 5. Your Notion tracker
+
+In Notion: **••• → Export → Markdown & CSV**, with subpages. In the app: **Settings → Import from Notion**. You see what will be
+added before anything is saved. Importing again only adds new entries and never changes the ones you have.
+
+Then **Settings → Fill in missing details** looks every title up by its name. A title TMDB does not know under that name is listed
+there: open it, press **Find details** and search for its original or English name.
+
+Not imported: Notion's "IMDB Rating" and "Number of Seasons/Movies" (TMDB gives its own score and the number of seasons), and "Stars" (drawn from your rating).
+
+## iPhone Shortcut
+
+**Settings → iPhone Shortcuts → New key** shows your key, the address and the steps. The request:
+
+```bash
+curl -X POST https://<project id>.supabase.co/functions/v1/show-api \
+  -H 'x-show-key: sh_…' -H 'Content-Type: application/json' \
+  -d '{"title": "Paddington", "status": "watched", "rating": 8}'
+```
+
+| Field | |
+|---|---|
+| `title` | required. Seasons can follow the name: `Squid Game (S3)` |
+| `status` | `to watch` (used when empty), `watching`, `watched` or `stopped` |
+| `type` | `movie` or `show`. When empty, a title already in the tracker keeps its type, and a new one gets the type of TMDB's best match |
+| `date` | the day you started or watched it, like `2026-12-18`; today when empty |
+| `rating` | 0 to 10 |
+| `service`, `language` | such as `Netflix`, `Korean` |
+
+A title that is already in the tracker is moved to the new status, not added twice. A new title gets its capitals by itself: "the lion king" becomes "The Lion King".
+The answer has a `message` to show as a notification.
+
+To choose from a list in a Shortcut, send `{"list": "watching"}` first. The answer has `titles`: up to five titles you are watching, the one you
+started last first. Send the chosen title with the status `watched`.
+
+A key can only add, move and list titles. Delete it in Settings to turn it off.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm start` | Build the site and open it at http://localhost:4343 |
+| `npm run dev` | The whole app with a local test database in Docker and sample posters. Nothing reaches your real tracker |
+| `npm test` | Tests of the database, the API and the import (needs Docker) |
+| `npm run build` | Build the site into `dist/` |
+
+## Layout
+
+```
+app/                      the website: app.js (actions), pages.js (screens), data.js (your tracker), themes.css (the looks), …
+supabase/schema.sql       tables, privacy rules and the functions that change several rows together
+supabase/functions/       show-api (lookups and Shortcuts); _shared/rules.js is also used by the website
+scripts/                  build
+tests/                    tests, and a local stand-in for Supabase and TMDB
+```
+
+Good to know: Supabase pauses a free project after a week without activity; press **Restore** in its dashboard and nothing is lost.
+Pictures you upload can be opened by anyone who has their exact, unguessable link.
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
