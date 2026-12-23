@@ -160,9 +160,9 @@ input[type=checkbox] { accent-color: var(--accent); width: 17px; height: 17px; f
 
 /* ---------- favorites ---------- */
 
-.fav-star { font-style: normal; color: var(--accent); }
+.fav-heart { font-style: normal; color: var(--accent); }
 .btn.fav[aria-pressed='true'] { border-color: var(--accent); }
-.btn.fav[aria-pressed='false'] .fav-star { color: var(--dim); }
+.btn.fav[aria-pressed='false'] .fav-heart { color: var(--dim); }
 #results { position: relative; }
 /* The curtain over your favorites. The app sets how long the countdown and the opening take. */
 .curtain { position: absolute; inset: -6px; z-index: 3; overflow: hidden; pointer-events: none; display: grid; place-items: center; border-radius: 8px; animation: curtain-gone 1ms linear calc(var(--countdown) + var(--curtain)) forwards; }
@@ -170,7 +170,7 @@ input[type=checkbox] { accent-color: var(--accent); width: 17px; height: 17px; f
 .curtain i:first-child { left: 0; transform-origin: left; }
 .curtain i + i { right: 0; transform-origin: right; }
 @keyframes curtain-open { to { transform: scaleX(.03); } }
-@keyframes curtain-gone { to { visibility: hidden; } }
+@keyframes curtain-gone { from, to { visibility: hidden; } }
 .countdown { position: relative; width: clamp(110px, 22vh, 170px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; color: var(--ticket-ink); background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat, linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat, var(--ticket); box-shadow: 0 0 0 5px var(--ticket), 0 0 0 7px var(--ticket-ink), 0 0 70px 30px color-mix(in srgb, var(--accent) 45%, transparent); animation: count-out .25s linear var(--countdown) forwards; }
 .countdown::before { content: ''; position: absolute; left: calc(50% - 1.5px); bottom: 50%; width: 3px; height: 50%; background: currentColor; transform-origin: bottom; animation: count-sweep calc(var(--countdown) / 3) linear 3; }
 .countdown b { grid-area: 1 / 1; position: relative; padding: 0 .12em; background: var(--ticket); font: var(--display-weight) clamp(54px, 12vh, 92px) / 1 var(--display); opacity: 0; animation: count-number calc(var(--countdown) / 3) linear; }
@@ -322,6 +322,8 @@ code { font: 13px 'IBM Plex Mono', monospace; background: var(--panel); padding:
   .cells .strip { display: flex; flex-direction: column; min-height: 0; }
   .cells .reel { flex: 1; min-height: 0; display: flex; }
   .cells .frames { flex: 1; min-width: 0; }
+  /* A film strip shows whole posters only: one that does not fit goes to a next row, which is cut away. */
+  .cells .frames, .strips .frames { flex-wrap: wrap; overflow: hidden; }
   .cells .frame { flex: none; height: 100%; aspect-ratio: 2 / 3; }
   .cells .frame .poster { height: 100%; }
   .cells .empty { padding: 20px; }
@@ -331,7 +333,8 @@ code { font: 13px 'IBM Plex Mono', monospace; background: var(--panel); padding:
   .now h2 { font-size: clamp(26px, min(5.2vw, 8vh), 62px); }
   .now .turn { position: absolute; right: clamp(14px, 6vw, 90px); bottom: clamp(10px, 2vh, 28px); width: auto; margin: 0; }
   .strips { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; max-width: 1240px; width: 100%; margin: 0 auto; }
-  .strips .frame { flex-basis: calc(clamp(96px, 19vh, 190px) * 2 / 3); }
+  .strips .frames { --poster: clamp(96px, 19vh, 190px); height: var(--poster); }
+  .strips .frame { flex-basis: calc(var(--poster) * 2 / 3); }
   .wide { display: inline; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
   .grid > :is(.field:has(textarea), fieldset, .pair, .field:has(#f-title), .field:has(#f-genres), .field:has(#f-actors)) { grid-column: 1 / -1; }

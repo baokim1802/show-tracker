@@ -402,7 +402,7 @@ const row = (action, label, note = '') => `<li><button data-do="${action}">${lab
 function settingsSheet() {
   const left = data.missingDetails().length;
   openSheet('Settings', `${form('names', '', `${field('Name of your tracker', 'name', { value: data.trackerName(), required: true, attrs: `maxlength="${data.MAX_NAME}"` })}
-      ${field('Name of your favorites list', 'favorites', { value: data.favoritesTitle(), attrs: `maxlength="${data.MAX_NAME}"`, hint: `The titles with a gold star, in Lists. Leave it empty for "${data.DEFAULT_FAVORITES_TITLE}".` })}${buttons()}`)}
+      ${field('Name of your favorites list', 'favorites', { value: data.favoritesTitle(), attrs: `maxlength="${data.MAX_NAME}"`, hint: `The titles with a heart, in Lists. Leave it empty for "${data.DEFAULT_FAVORITES_TITLE}".` })}${buttons()}`)}
     ${themeChoice()}
     <ul class="list">${row('fill-sheet', 'Fill in missing details', bulk ? 'Working…' : left || '')}${row('import-sheet', 'Import from Notion')}${row('keys-sheet', 'iPhone Shortcuts')}${row('backup', 'Download a backup', 'Everything except pictures')}${row('sign-out', 'Sign out', esc(db.user.email))}</ul>
     <p class="credit"><img src="tmdb.svg" alt="TMDB" width="64"> This product uses the TMDB API but is not endorsed or certified by TMDB. Posters and details come from The Movie Database.</p>`);

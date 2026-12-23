@@ -3,7 +3,7 @@ import { bars, stackedColumns } from './charts.js';
 import { favoritesTitle, state, titleById, watching } from './data.js';
 import { KIND, KIND_LABEL, LOOKUP, MAX_RATING, STATUS, fullTitle } from './rules.js';
 import { MONTHS_IN_YEAR, average, daysBetween, finishedWatches, lastSeen, median, monthOf, ofKind, tally, today, watchesInYear, yearOf, yearsOf } from './stats.js';
-import { FAVORITE_STAR, STATUSES, arrow, card, chips, empty, esc, line, link, monthName, picture, plain, plural, poster, showDay, stars, titleLink, whenWatched } from './ui.js';
+import { FAVORITE_HEART, STATUSES, arrow, card, chips, empty, esc, line, link, monthName, picture, plain, plural, poster, showDay, stars, titleLink, whenWatched } from './ui.js';
 
 const TOP_RATING = 9; // a title with this rating or more is top rated
 const TOP = 5;
@@ -133,16 +133,16 @@ export function library(params) {
 const score = (titles) => { const mean = meanRating(titles); return mean === null ? '' : `★ ${mean.toFixed(1)}`; };
 
 const favorites = () => state.titles.filter((t) => t.favorite).sort(newestFirst);
-const marquee = ({ name, href, titles, none, starred }) => `<section class="strip"><div class="top"><h2><a href="${href}">${starred ? FAVORITE_STAR : ''}${esc(name)}</a></h2><small>${line(plural(titles.length, 'title'), score(titles))}</small><a class="under" href="${href}">Open</a></div>
+const marquee = ({ name, href, titles, none, heart }) => `<section class="strip"><div class="top"><h2><a href="${href}">${heart ? FAVORITE_HEART : ''}${esc(name)}</a></h2><small>${line(plural(titles.length, 'title'), score(titles))}</small><a class="under" href="${href}">Open</a></div>
   ${titles.length ? reel(titles.slice(0, ON_THE_REEL), esc(name)) : empty(none)}</section>`;
 /** Your favorites, your own lists, and at the end everything you rated high. */
 const marquees = () => [
-  { name: favoritesTitle(), href: '#/favorites', titles: favorites(), none: 'Nothing here yet. Open it to choose titles.', starred: true },
+  { name: favoritesTitle(), href: '#/favorites', titles: favorites(), none: 'Nothing here yet. Open it to choose titles.', heart: true },
   ...state.lists.map((l) => ({ name: l.name, href: `#/list/${l.id}`, titles: l.titles.toSorted(newestFirst), none: 'Nothing on this list yet. Open it to choose titles.' })),
   { name: 'Top rated', href: link('library', { shelf: SHELF.TOP_RATED }), titles: state.titles.filter((t) => t.rating >= TOP_RATING).sort(SORTERS[SORT.RATING]), none: `Titles you rate ${TOP_RATING} or more show up here.` },
 ];
 
-export const favoritesPage = () => listPage(`${back}<h1>${FAVORITE_STAR}${esc(favoritesTitle())}</h1><button class="btn primary" data-do="favorites-sheet">Choose titles</button>`);
+export const favoritesPage = () => listPage(`${back}<h1>${FAVORITE_HEART}${esc(favoritesTitle())}</h1><button class="btn primary" data-do="favorites-sheet">Choose titles</button>`);
 export const lists = () => listPage('<h1>Lists</h1><button class="btn primary" data-do="edit-list">New list</button>');
 
 export function list(id) {
@@ -201,7 +201,7 @@ export function title(id) {
         <h1>${esc(t.title)}${t.watched_part ? ` <em class="part">${esc(t.watched_part)}</em>` : ''}</h1>
         <div class="row"><select data-do-change="status" data-id="${t.id}" aria-label="Status">${STATUSES.map(([v, l]) => `<option value="${v}" ${v === t.status ? 'selected' : ''}>${l}</option>`).join('')}</select>
           ${t.status === STATUS.WATCHING ? `<button class="btn primary" data-do="finish" data-id="${t.id}">Mark as watched</button>` : ''}
-          <button class="btn fav" data-do="favorite" data-id="${t.id}" aria-pressed="${t.favorite}">${FAVORITE_STAR}${esc(favoritesTitle())}</button>
+          <button class="btn fav" data-do="favorite" data-id="${t.id}" aria-pressed="${t.favorite}">${FAVORITE_HEART}${esc(favoritesTitle())}</button>
           <button class="btn" data-do="edit" data-id="${t.id}">Edit</button>${t.lookup_status === LOOKUP.DONE ? `<button class="btn" data-do="find" data-id="${t.id}">Wrong title?</button>` : ''}</div>
         ${lookupPanel(t)}
         ${t.rating === null ? '' : `<p class="score"><b class="n">${t.rating}</b>${stars(t.rating)}</p>`}
