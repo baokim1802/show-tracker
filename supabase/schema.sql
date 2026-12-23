@@ -35,12 +35,14 @@ create table if not exists public.show_titles (
   photos         text[] not null default '{}',
   poster_url     text,
   backdrop_url   text,                   -- a wide picture of a scene
+  favorite       boolean not null default false, -- on the favorites list; the app shows it under the name chosen in Settings
   tmdb_id        int,                    -- the entry in The Movie Database the details came from
   tmdb_score     numeric(3,1),           -- the average score people gave it there
   lookup_status  text not null default 'none' check (lookup_status in ('none', 'done', 'not_found')),
   created_at     timestamptz not null default now(),
   unique (user_id, notion_id)
 );
+alter table public.show_titles add column if not exists favorite boolean not null default false;
 
 -- One row each time you watch a title, so watching it again keeps the first dates.
 create table if not exists public.show_watches (
@@ -244,6 +246,16 @@ begin
     on conflict do nothing;
 end $$;
 
+-- Puts the titles in p_with on the favorites list and takes the ones in p_without off it.
+create or replace function public.show_set_favorites(p_with uuid[], p_without uuid[])
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  update public.show_titles set favorite = (id = any(p_with)) where id = any(p_with || p_without);
+$$;
+
 -- Makes p_lists the lists one title is on: it is taken off the others.
 create or replace function public.show_set_title_lists(p_title uuid, p_lists uuid[])
 returns void
@@ -291,12 +303,14 @@ revoke execute on function public.show_add(uuid, text, text, text, date, text, t
 revoke execute on function public.show_save_watch(uuid, uuid, date, date, boolean) from public, anon;
 revoke execute on function public.show_set_list(uuid, uuid[]) from public, anon;
 revoke execute on function public.show_set_title_lists(uuid, uuid[]) from public, anon;
+revoke execute on function public.show_set_favorites(uuid[], uuid[]) from public, anon;
 revoke execute on function public.show_import(jsonb) from public, anon;
 grant execute on function public.show_set_status(uuid, text, date) to authenticated, service_role;
 grant execute on function public.show_add(uuid, text, text, text, date, text, text, text, numeric) to authenticated, service_role;
 grant execute on function public.show_save_watch(uuid, uuid, date, date, boolean) to authenticated;
 grant execute on function public.show_set_list(uuid, uuid[]) to authenticated;
 grant execute on function public.show_set_title_lists(uuid, uuid[]) to authenticated;
+grant execute on function public.show_set_favorites(uuid[], uuid[]) to authenticated;
 grant execute on function public.show_import(jsonb) to authenticated;
 
 -- ---------- pictures ----------

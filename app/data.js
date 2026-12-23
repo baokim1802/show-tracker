@@ -78,6 +78,8 @@ export function addTitle({ title, kind, status, day, service }) {
 export const setStatus = (id, status, day = today()) => db.rpc('show_set_status', { p_title: id, p_status: status, p_day: day });
 export const saveWatch = (title, watch, started, finished, dropped) => db.rpc('show_save_watch', { p_watch: watch, p_title: title, p_started: started, p_finished: finished, p_dropped: dropped });
 export const setListTitles = (list, titles) => db.rpc('show_set_list', { p_list: list, p_titles: titles });
+/** Puts titles on your favorites list and takes titles off it. Both are lists of title ids. */
+export const setFavorites = (marked, unmarked) => db.rpc('show_set_favorites', { p_with: marked, p_without: unmarked });
 export const setTitleLists = (title, lists) => db.rpc('show_set_title_lists', { p_title: title, p_lists: lists });
 
 /** Moves a title back to Watching. Its last watch goes on: the first day stays and the last day is removed. Returns true when there was one. */
@@ -149,8 +151,12 @@ export const DEFAULT_NAME = 'Now Showing';
 export const MAX_NAME = 30;
 const NAME_KEY = 'show_tracker_name'; // the account is shared with other apps, so the name says which one it is for
 export const trackerName = () => db.user?.data?.[NAME_KEY] || DEFAULT_NAME;
+export const DEFAULT_FAVORITES_TITLE = 'Favorites';
+const FAVORITES_TITLE_KEY = 'show_tracker_favorites_title';
+/** The name of the list of titles you choose yourself. */
+export const favoritesTitle = () => db.user?.data?.[FAVORITES_TITLE_KEY] || DEFAULT_FAVORITES_TITLE;
 /** An empty name goes back to the usual one. */
-export const saveName = (name) => db.setUserData({ [NAME_KEY]: name });
+export const saveNames = (tracker, favorites) => db.setUserData({ [NAME_KEY]: tracker, [FAVORITES_TITLE_KEY]: favorites });
 
 // The look of the whole app. The names are also used in themes.css.
 export const THEME = { PREMIERE: 'premiere', NOIR: 'noir', NEON: 'neon', MATINEE: 'matinee', DRIVE_IN: 'drive-in' };

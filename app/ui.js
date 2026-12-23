@@ -79,9 +79,11 @@ export function whenWatched(title) {
 }
 
 /** A poster with the name, your rating and the date under it. `note` replaces the date. */
+/** The gold star of a title on your favorites list. */
+export const FAVORITE_STAR = '<i class="fav-star" aria-hidden="true">★</i> ';
 export const card = (title, note = whenWatched(title)) => titleLink(title, `${poster(title)}${title.status === STATUS.WATCHING ? '<em class="on-air">Watching</em>' : ''}
   ${title.rating === null ? '' : `<b class="grade">${title.rating}</b>`}
-  <span class="info"><strong>${esc(fullTitle(title))}</strong>${stars(title.rating)}<small>${esc(note)}</small></span>`, 'card');
+  <span class="info"><strong>${title.favorite ? FAVORITE_STAR : ''}${esc(fullTitle(title))}</strong>${stars(title.rating)}<small>${esc(note)}</small></span>`, 'card');
 
 const ARROW = { BACK: 'M10 2 4 8l6 6', ON: 'm6 2 6 6-6 6' };
 /** A round < or > button that sets `name` in the address to `value`. */

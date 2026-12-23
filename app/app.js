@@ -7,7 +7,7 @@ import * as pages from './pages.js';
 import { ADD_RESULT, KEY_HEADER, KEY_PREFIX, KIND, KIND_LABEL, LOOKUP, MAX_RATING, RATING_STEP, STATUS, STATUS_LABEL, fullTitle, sha256Hex } from './rules.js';
 import { tally, today } from './stats.js';
 import { createClient } from './supa.js';
-import { ask, choice, closeSheet, esc, field, line, openSheet, picture, plain, plural, poster, showDay, splitList, stars, suggestions, toast, watchPictures } from './ui.js';
+import { arrow, ask, choice, closeSheet, empty, esc, field, line, openSheet, picture, plain, plural, poster, showDay, splitList, stars, suggestions, toast, watchPictures } from './ui.js';
 import { readZip } from './zip.js';
 
 const { TABLE, state, titleById } = data;
@@ -26,6 +26,13 @@ const NO_MATCH = ''; // the choice "none of these" in a list of matches
 const CAN_HOVER = matchMedia('(hover: hover)');
 const STILL = matchMedia('(prefers-reduced-motion: reduce)');
 const SWIPE = 50; // pixels
+const COUNTDOWN_MS = 1500; // 3, 2, 1 in front of the closed curtain
+const CURTAIN_MS = 1000; // the curtain opens
+const ENTRANCE_MS = 90; // between one poster stepping out and the next
+const PHONE = matchMedia('(max-width: 700px)');
+const CELL_GAP = 16; // pixels between the entries of a list, the same as in style.css
+const CARD_TEXT = 84; // pixels under a poster for the title, the stars and the date
+const POSTER_SHAPE = 2 / 3; // width of a poster for each pixel of height
 
 const $main = document.getElementById('main');
 const $sheet = document.getElementById('sheet');
@@ -39,10 +46,11 @@ const PAGES = {
   library: ({ params }) => pages.library(params),
   lists: () => pages.lists(),
   list: ({ id }) => pages.list(id),
+  favorites: () => pages.favoritesPage(),
   stats: ({ params }) => pages.stats(params),
   title: ({ id }) => pages.title(id),
 };
-const MENU_OF = { title: 'library', list: 'lists' };
+const MENU_OF = { title: 'library', list: 'lists', favorites: 'lists' };
 
 function where() {
   const [path, query] = location.hash.replace(/^#\/?/, '').split('?');
@@ -61,18 +69,48 @@ function draw() {
   document.getElementById('name').textContent = name;
   document.getElementById('nav').innerHTML = MENU.map(([page, label]) => `<a href="#/${page}" ${page === current ? 'aria-current="page"' : ''}>${label}</a>`).join('');
   document.getElementById('offline').hidden = !state.offline;
+  if (!pages.listOf(place)?.premiere) curtainOpened = false;
   $main.innerHTML = (PAGES[place.page] ?? PAGES[''])(place);
   $main.querySelector('.tools [aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); // the row slides sideways on a phone
-  fillResults();
+  fillList();
   turnByItself();
 }
 
-/** Puts a page's long list on the screen. */
-function fillResults() {
-  const found = pages.resultsOf(where());
-  if (!found) return;
-  document.getElementById('results').innerHTML = found.html;
-  document.getElementById('count').textContent = found.count;
+let curtainOpened = false; // the curtain opens once each time you come to your favorites
+/** Counts 3, 2, 1 in front of a closed curtain, opens it, and lets the posters step out one after the other. */
+function openCurtain(box) {
+  curtainOpened = true;
+  box.style.setProperty('--countdown', `${COUNTDOWN_MS}ms`);
+  box.style.setProperty('--curtain', `${CURTAIN_MS}ms`);
+  box.querySelectorAll('.card').forEach((el, i) => {
+    el.style.setProperty('--entrance', `${COUNTDOWN_MS + CURTAIN_MS / 2 + i * ENTRANCE_MS}ms`);
+    el.classList.add('entering');
+  });
+  box.insertAdjacentHTML('beforeend', '<div class="curtain" aria-hidden="true"><i></i><i></i><span class="countdown"><b>3</b><b>2</b><b>1</b></span></div>');
+}
+
+/** Puts a page's long list on the screen. A computer shows as many entries as fit, with arrows to the rest; a phone shows all of them. */
+function fillList() {
+  const box = document.getElementById('results');
+  const place = where();
+  const list = box && pages.listOf(place);
+  if (!list) return;
+  const { look, items, cell, minWidth, rowHeight, posters, none } = list;
+  const fits = (space, least) => Math.max(1, Math.floor((space + CELL_GAP) / (least + CELL_GAP)));
+  let rows = fits(box.clientHeight, rowHeight);
+  // A tall row has a wide poster, so fewer of them fit next to each other.
+  const rowTall = (box.clientHeight - CELL_GAP * (rows - 1)) / rows;
+  const columns = fits(box.clientWidth, posters ? Math.max(minWidth, (rowTall - CARD_TEXT) * POSTER_SHAPE) : minWidth);
+  // A few lists share the whole height.
+  if (!posters) rows = Math.min(rows, Math.max(1, Math.ceil(items.length / columns)));
+  const perPage = PHONE.matches ? Math.max(1, items.length) : columns * rows;
+  const last = Math.max(0, Math.ceil(items.length / perPage) - 1);
+  const page = Math.min(Number(place.params.get('p')) || 0, last);
+  box.style.setProperty('--columns', columns);
+  box.style.setProperty('--rows', rows);
+  box.innerHTML = items.length ? `<div class="cells ${look}">${items.slice(page * perPage, (page + 1) * perPage).map(cell).join('')}</div>` : empty(none);
+  if (list.premiere && items.length && !curtainOpened && !STILL.matches) openCurtain(box);
+  document.getElementById('pager').innerHTML = `<small>${last ? `${page * perPage + 1} to ${Math.min(items.length, (page + 1) * perPage)} of ${items.length}` : items.length}</small>${last ? arrow('p', page - 1, 'Page before', page > 0) + arrow('p', page + 1, 'Next page', page < last, true) : ''}`;
 }
 
 /** Shows another title in the large panel on Home. */
@@ -230,12 +268,12 @@ function listSheet(l) {
     ${buttons(deleteButton(TABLE.LISTS, l?.id, `the list "${l?.name}". Its titles stay in your tracker`))}`));
 }
 
-/** All titles with a checkbox each. The ones already on the list come first. */
-function chooseSheet(l) {
-  const titles = state.titles.toSorted((a, b) => l.titles.includes(b) - l.titles.includes(a) || pages.newestFirst(a, b));
-  const row = (t) => `<label class="check" data-words="${esc(plain(fullTitle(t)))}"><input type="checkbox" name="${ON_LIST}${t.id}" ${l.titles.includes(t) ? 'checked' : ''}>${poster(t)}<span>${esc(fullTitle(t))}<small>${line(KIND_LABEL[t.kind], t.rating !== null && `★ ${t.rating}`)}</small></span></label>`;
-  openSheet(l.name, `<input type="search" id="find-title" placeholder="Title" aria-label="Find a title">
-    ${form('choose', l.id, `<div class="choose">${titles.map(row).join('')}</div>${buttons()}`)}`);
+/** All titles with a checkbox each. The ones already chosen come first. `chosen` says whether a title is one of them. */
+function chooseSheet(heading, formName, id, chosen) {
+  const titles = state.titles.toSorted((a, b) => chosen(b) - chosen(a) || pages.newestFirst(a, b));
+  const row = (t) => `<label class="check" data-words="${esc(plain(fullTitle(t)))}"><input type="checkbox" name="${ON_LIST}${t.id}" ${chosen(t) ? 'checked' : ''}>${poster(t)}<span>${esc(fullTitle(t))}<small>${line(KIND_LABEL[t.kind], t.rating !== null && `★ ${t.rating}`)}</small></span></label>`;
+  openSheet(heading, `<input type="search" id="find-title" placeholder="Title" aria-label="Find a title">
+    ${form(formName, id, `<div class="choose">${titles.map(row).join('')}</div>${buttons()}`)}`);
 }
 
 /** Search The Movie Database for the right entry of a title that is in the tracker already. */
@@ -298,7 +336,13 @@ const FORMS = {
   },
   list: (f, id) => data.saveRow(TABLE.LISTS, id, { name: f.name.trim() }),
   choose: (f, id) => data.setListTitles(id, ticked(f)),
-  name: (f) => data.saveName(f.name.trim()),
+  async favorites(f) {
+    const on = new Set(ticked(f));
+    const changed = state.titles.filter((t) => t.favorite !== on.has(t.id));
+    const ids = (marked) => changed.filter((t) => t.favorite === marked).map((t) => t.id);
+    if (changed.length) await data.setFavorites(ids(false), ids(true));
+  },
+  names: (f) => data.saveNames(f.name.trim(), f.favorites.trim()),
   async key(f) {
     const secret = KEY_PREFIX + [...crypto.getRandomValues(new Uint8Array(KEY_BYTES))].map((b) => b.toString(16).padStart(2, '0')).join('');
     await data.saveRow(TABLE.KEYS, null, { name: f.name.trim(), key_hash: await sha256Hex(secret), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
@@ -357,7 +401,8 @@ const row = (action, label, note = '') => `<li><button data-do="${action}">${lab
 
 function settingsSheet() {
   const left = data.missingDetails().length;
-  openSheet('Settings', `${form('name', '', `${field('Name of your tracker', 'name', { value: data.trackerName(), required: true, attrs: `maxlength="${data.MAX_NAME}"` })}${buttons()}`)}
+  openSheet('Settings', `${form('names', '', `${field('Name of your tracker', 'name', { value: data.trackerName(), required: true, attrs: `maxlength="${data.MAX_NAME}"` })}
+      ${field('Name of your favorites list', 'favorites', { value: data.favoritesTitle(), attrs: `maxlength="${data.MAX_NAME}"`, hint: `The titles with a gold star, in Lists. Leave it empty for "${data.DEFAULT_FAVORITES_TITLE}".` })}${buttons()}`)}
     ${themeChoice()}
     <ul class="list">${row('fill-sheet', 'Fill in missing details', bulk ? 'Working…' : left || '')}${row('import-sheet', 'Import from Notion')}${row('keys-sheet', 'iPhone Shortcuts')}${row('backup', 'Download a backup', 'Everything except pictures')}${row('sign-out', 'Sign out', esc(db.user.email))}</ul>
     <p class="credit"><img src="tmdb.svg" alt="TMDB" width="64"> This product uses the TMDB API but is not endorsed or certified by TMDB. Posters and details come from The Movie Database.</p>`);
@@ -450,6 +495,7 @@ const ACTIONS = {
       turnByItself();
     } else {
       setParam(name, value);
+      if (name !== 'p') setParam('p', ''); // another filter starts at its first page
       draw();
     }
     const same = `[data-name="${name}"]`;
@@ -466,7 +512,15 @@ const ACTIONS = {
   poster: (el) => posterSheet(theTitle(el)),
   'edit-watch': (el) => watchSheet(theTitle(el), theTitle(el).watches.find((w) => w.id === el.dataset.watch)),
   'edit-list': (el) => listSheet(state.lists.find((l) => l.id === el.dataset.id)),
-  'choose-titles': (el) => chooseSheet(state.lists.find((l) => l.id === el.dataset.id)),
+  'choose-titles'(el) {
+    const l = state.lists.find((x) => x.id === el.dataset.id);
+    chooseSheet(l.name, 'choose', l.id, (t) => l.titles.includes(t));
+  },
+  'favorites-sheet': () => chooseSheet(data.favoritesTitle(), 'favorites', '', (t) => t.favorite),
+  favorite(el) {
+    const t = theTitle(el);
+    return saving(() => (t.favorite ? data.setFavorites([], [t.id]) : data.setFavorites([t.id], [])));
+  },
   shuffle() {
     const waiting = state.titles.filter((t) => t.status === STATUS.WATCHLIST);
     openSheet('How about…', pages.pick(waiting[Math.floor(Math.random() * waiting.length)]));
@@ -584,7 +638,7 @@ function listen() {
   });
   document.addEventListener('input', (e) => {
     const el = e.target;
-    if (el.dataset.filter) { setParam(el.dataset.filter, el.value); fillResults(); }
+    if (el.dataset.filter) { setParam(el.dataset.filter, el.value); setParam('p', ''); fillList(); }
     if (el.dataset.search) SEARCHES[el.dataset.search](el);
     if (el.id === 'find-title') for (const line of $sheet.querySelectorAll('[data-words]')) line.hidden = !line.dataset.words.includes(plain(el.value));
     if (el.id === 'f-rating') document.getElementById('rating-words').innerHTML = ratingWords(el.value);
@@ -617,6 +671,7 @@ function listen() {
     draw();
     scrollBack(places.get(shownHash) ?? 0);
   });
+  addEventListener('resize', fillList);
   $main.addEventListener('scroll', () => { shownPlace = scrolled(); }, { passive: true });
   // Coming back to the app shows what a Shortcut or another device added.
   document.addEventListener('visibilitychange', () => { if (canRedraw()) run(reload); });

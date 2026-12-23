@@ -154,6 +154,18 @@ test('statuses keep the dates in step', async () => {
   await assert.rejects(other.rpc('show_set_status', { p_title: id, p_status: STATUS.WATCHED, p_day: '2026-07-02' }), /not in your tracker/);
 });
 
+test('favorites are marked and unmarked together', async () => {
+  const [a, b] = [await add('Favorite A', KIND.MOVIE, STATUS.WATCHLIST, '2026-01-01'), await add('Favorite B', KIND.SHOW, STATUS.WATCHLIST, '2026-01-01')];
+  const marked = async () => [(await rowOf('Favorite A')).favorite, (await rowOf('Favorite B')).favorite];
+  assert.deepEqual(await marked(), [false, false]);
+  await me.rpc('show_set_favorites', { p_with: [a.id, b.id], p_without: [] });
+  assert.deepEqual(await marked(), [true, true]);
+  await me.rpc('show_set_favorites', { p_with: [], p_without: [a.id] });
+  assert.deepEqual(await marked(), [false, true]);
+  await other.rpc('show_set_favorites', { p_with: [a.id], p_without: [b.id] });
+  assert.deepEqual(await marked(), [false, true], 'another person changes nothing');
+});
+
 test('lists take and lose titles together', async () => {
   const [a, b] = [await add('List A', KIND.MOVIE, STATUS.WATCHLIST, '2026-01-01'), await add('List B', KIND.MOVIE, STATUS.WATCHLIST, '2026-01-01')];
   const greats = await me.insert('show_lists', { name: 'Greats' });

@@ -1,9 +1,9 @@
 // The pages. Each one returns its HTML from the tracker in memory; app.js handles the taps.
 import { bars, stackedColumns } from './charts.js';
-import { state, titleById, watching } from './data.js';
+import { favoritesTitle, state, titleById, watching } from './data.js';
 import { KIND, KIND_LABEL, LOOKUP, MAX_RATING, STATUS, fullTitle } from './rules.js';
 import { MONTHS_IN_YEAR, average, daysBetween, finishedWatches, lastSeen, median, monthOf, ofKind, tally, today, watchesInYear, yearOf, yearsOf } from './stats.js';
-import { STATUSES, arrow, card, chips, empty, esc, line, link, monthName, picture, plain, plural, poster, showDay, stars, titleLink, whenWatched } from './ui.js';
+import { FAVORITE_STAR, STATUSES, arrow, card, chips, empty, esc, line, link, monthName, picture, plain, plural, poster, showDay, stars, titleLink, whenWatched } from './ui.js';
 
 const TOP_RATING = 9; // a title with this rating or more is top rated
 const TOP = 5;
@@ -78,7 +78,7 @@ export function home(params) {
   const latest = [...new Set(finished.map((w) => w.title))].slice(0, ON_THE_REEL);
   const next = state.titles.filter((t) => t.status === STATUS.WATCHLIST).slice(0, ON_THE_REEL);
   const row = (name, shelf, titles) => (titles.length ? `<section class="strip"><div class="top"><h2>${name}</h2><a class="under" href="${link('library', { shelf })}">Show all</a></div>${reel(titles, name)}</section>` : '');
-  return `<div class="home">${nowPanel(params)}${row('Just watched', STATUS.WATCHED, latest)}${row('Coming soon', STATUS.WATCHLIST, next)}${yearPanel(params, finished)}</div>`;
+  return `<div class="home">${nowPanel(params)}<div class="strips">${row('Just watched', STATUS.WATCHED, latest)}${row('Coming soon', STATUS.WATCHLIST, next)}</div>${yearPanel(params, finished)}</div>`;
 }
 
 // ---------- library ----------
@@ -109,8 +109,11 @@ const libraryTitles = (params) => state.titles
   .filter((t) => Object.entries(FILTERS).every(([name, test]) => !params.get(name) || test(t, params.get(name))))
   .sort(SORTERS[params.get('sort')] ?? SORTERS[usualSort(params)]);
 
-const grid = (titles, none, note) => (titles.length ? `<div class="cards">${titles.map((t) => card(t, note?.(t))).join('')}</div>` : empty(none));
-const listPage = (top, tools = '') => `<div class="page"><div class="top">${top}<small id="count"></small></div>${tools}<div id="results"></div></div>`;
+/** The least room one poster with its text needs in a list, in pixels. */
+const CARD = { minWidth: 118, rowHeight: 240, posters: true };
+/** The least room one list with its strip of film needs. */
+const MARQUEE = { minWidth: 420, rowHeight: 210 };
+const listPage = (top, tools = '') => `<div class="page"><div class="top">${top}<span id="pager"></span></div>${tools}<div id="results"></div></div>`;
 
 export function library(params) {
   const shelf = params.get('shelf') ?? '';
@@ -129,14 +132,18 @@ export function library(params) {
 
 const score = (titles) => { const mean = meanRating(titles); return mean === null ? '' : `★ ${mean.toFixed(1)}`; };
 
-export function lists() {
-  const top = state.titles.filter((t) => t.rating >= TOP_RATING).sort(SORTERS[SORT.RATING]);
-  const marquee = (name, href, titles, none) => `<section class="strip"><div class="top"><h2><a href="${href}">${esc(name)}</a></h2><small>${line(plural(titles.length, 'title'), score(titles))}</small><a class="under" href="${href}">Open</a></div>
-    ${titles.length ? reel(titles.slice(0, ON_THE_REEL), esc(name)) : empty(none)}</section>`;
-  return `<div class="page"><div class="top"><h1>Lists</h1><button class="btn primary" data-do="edit-list">New list</button></div>
-    ${state.lists.map((l) => marquee(l.name, `#/list/${l.id}`, l.titles.toSorted(newestFirst), 'Nothing on this list yet. Open it to choose titles.')).join('')}
-    ${marquee('Top rated', link('library', { shelf: SHELF.TOP_RATED }), top, `Titles you rate ${TOP_RATING} or more show up here.`)}</div>`;
-}
+const favorites = () => state.titles.filter((t) => t.favorite).sort(newestFirst);
+const marquee = ({ name, href, titles, none, starred }) => `<section class="strip"><div class="top"><h2><a href="${href}">${starred ? FAVORITE_STAR : ''}${esc(name)}</a></h2><small>${line(plural(titles.length, 'title'), score(titles))}</small><a class="under" href="${href}">Open</a></div>
+  ${titles.length ? reel(titles.slice(0, ON_THE_REEL), esc(name)) : empty(none)}</section>`;
+/** Your favorites, your own lists, and at the end everything you rated high. */
+const marquees = () => [
+  { name: favoritesTitle(), href: '#/favorites', titles: favorites(), none: 'Nothing here yet. Open it to choose titles.', starred: true },
+  ...state.lists.map((l) => ({ name: l.name, href: `#/list/${l.id}`, titles: l.titles.toSorted(newestFirst), none: 'Nothing on this list yet. Open it to choose titles.' })),
+  { name: 'Top rated', href: link('library', { shelf: SHELF.TOP_RATED }), titles: state.titles.filter((t) => t.rating >= TOP_RATING).sort(SORTERS[SORT.RATING]), none: `Titles you rate ${TOP_RATING} or more show up here.` },
+];
+
+export const favoritesPage = () => listPage(`${back}<h1>${FAVORITE_STAR}${esc(favoritesTitle())}</h1><button class="btn primary" data-do="favorites-sheet">Choose titles</button>`);
+export const lists = () => listPage('<h1>Lists</h1><button class="btn primary" data-do="edit-list">New list</button>');
 
 export function list(id) {
   const l = state.lists.find((x) => x.id === id);
@@ -144,14 +151,13 @@ export function list(id) {
   return listPage(`${back}<h1>${esc(l.name)}</h1><button class="btn primary" data-do="choose-titles" data-id="${l.id}">Choose titles</button><button class="btn" data-do="edit-list" data-id="${l.id}">Rename</button>`);
 }
 
-/** The titles of the long list on a page, as HTML, and how many there are. Null for pages without one. */
-export function resultsOf({ page, id, params }) {
-  if (page === 'library') {
-    const titles = libraryTitles(params);
-    return { html: grid(titles, 'No title found.'), count: titles.length };
-  }
+/** The long list on a page: its entries, how to draw one, and the least room one needs. Null for pages without one. */
+export function listOf({ page, id, params }) {
+  if (page === 'library') return { ...CARD, look: 'cards', items: libraryTitles(params), cell: (t) => card(t), none: 'No title found.' };
+  if (page === 'favorites') return { ...CARD, look: 'cards', premiere: true, items: favorites(), cell: (t) => card(t), none: 'Nothing here yet. Press "Choose titles".' };
+  if (page === 'lists') return { ...MARQUEE, look: 'marquees', items: marquees(), cell: marquee };
   const l = page === 'list' && state.lists.find((x) => x.id === id);
-  return l ? { html: grid(l.titles.toSorted(newestFirst), 'Nothing on this list yet. Press "Choose titles".'), count: l.titles.length } : null;
+  return l ? { ...CARD, look: 'cards', items: l.titles.toSorted(newestFirst), cell: (t) => card(t), none: 'Nothing on this list yet. Press "Choose titles".' } : null;
 }
 
 // ---------- one title ----------
@@ -195,6 +201,7 @@ export function title(id) {
         <h1>${esc(t.title)}${t.watched_part ? ` <em class="part">${esc(t.watched_part)}</em>` : ''}</h1>
         <div class="row"><select data-do-change="status" data-id="${t.id}" aria-label="Status">${STATUSES.map(([v, l]) => `<option value="${v}" ${v === t.status ? 'selected' : ''}>${l}</option>`).join('')}</select>
           ${t.status === STATUS.WATCHING ? `<button class="btn primary" data-do="finish" data-id="${t.id}">Mark as watched</button>` : ''}
+          <button class="btn fav" data-do="favorite" data-id="${t.id}" aria-pressed="${t.favorite}">${FAVORITE_STAR}${esc(favoritesTitle())}</button>
           <button class="btn" data-do="edit" data-id="${t.id}">Edit</button>${t.lookup_status === LOOKUP.DONE ? `<button class="btn" data-do="find" data-id="${t.id}">Wrong title?</button>` : ''}</div>
         ${lookupPanel(t)}
         ${t.rating === null ? '' : `<p class="score"><b class="n">${t.rating}</b>${stars(t.rating)}</p>`}
@@ -235,8 +242,8 @@ export function stats(params) {
       ${year ? arrow('year', years[at + 1] ?? '', 'Year before', at < years.length - 1) + arrow('year', years[at - 1] ?? '', 'Next year', at > 0, true) : ''}${chip('year', year ? ALL_YEARS : years[0], 'All years', !year)}</div>
     <div class="facts">${tile(watches.length, 'watched')}${tile(ofKind(watches, KIND.MOVIE).length, 'movies')}${tile(ofKind(watches, KIND.SHOW).length, 'shows')}
       ${tile(mean === null ? '–' : mean.toFixed(1), 'average rating')}${tile(showDays === null ? '–' : Math.round(showDays), 'days for a typical show')}</div>
-    ${best.length ? `<figure class="chart podium"><figcaption>Your top ${best.length}</figcaption><ol class="best">${best.map((t, i) => `<li>${titleLink(t, `${poster(t)}<b class="n">${i + 1}</b><span><strong>${esc(fullTitle(t))}</strong><small>★ ${t.rating}</small></span>`)}</li>`).join('')}</ol></figure>` : ''}
-    <div class="charts">${year ? stackedColumns(`Watched each month of ${year}`, perMonth, KIND_SERIES) : stackedColumns('Watched each year', perYear, KIND_SERIES)}
+    <div class="charts">${best.length ? `<figure class="chart"><figcaption>Your top ${best.length}</figcaption><ol class="best">${best.map((t, i) => `<li>${titleLink(t, `${poster(t)}<b class="n">${i + 1}</b><span><strong>${esc(fullTitle(t))}</strong><small>★ ${t.rating}</small></span>`)}</li>`).join('')}</ol></figure>` : ''}
+      ${year ? stackedColumns(`Watched each month of ${year}`, perMonth, KIND_SERIES) : stackedColumns('Watched each year', perYear, KIND_SERIES)}
       ${rated.length ? stackedColumns('Your ratings, rounded down', perRating, [['Titles', 'c1']]) : ''}
       ${bars('Top genres', names('genres').slice(0, TOP), (genre) => link('library', { genre }))}
       ${bars('Where you watched', names('service').slice(0, TOP), (service) => link('library', { service }))}

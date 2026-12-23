@@ -7,9 +7,11 @@ A movie and TV show tracker for the web and iPhone. It keeps your titles, dates,
 - **Library:** every title with its poster, your rating as stars and the date, with search (accents don't matter) and filters by status, movie or show, service, language, year and genre
 - **Add a title:** type the name and choose the right one from TMDB's matches, so "The Host" from 2013 is not mixed up with the one from 2006. Write seasons after the name to track them on their own: `Squid Game (S1-2)`
 - **One title:** poster, details, your rating, notes and photos, and a ticket for each time you watched it. **Wrong title?** chooses another TMDB entry; **Change poster** offers its other posters and scenes, or your own picture
-- **Lists:** your own lists, such as All Time Greats, and Top rated: everything you rated 9 or more
+- **Favorites:** a list you choose yourself, marked with a gold star. Press the star button on a title, or **Choose titles** in the list, to mark several at once. When you open the list, a film countdown runs on a closed curtain, the curtain opens and the posters step out one by one. You can give the list your own name in Settings
+- **Lists:** your favorites, your own lists, such as All Time Greats, and Top rated: everything you rated 9 or more
 - **Stats:** movies and shows per month and per year, your ratings, your top 5, genres, services and languages
-- **Settings:** the name of your tracker, five looks (Premiere, Film noir, Neon, Matinee, Drive-in), import, backup and Shortcut keys
+- **No scrolling on a computer:** every page fits the screen. A long list shows as many posters as fit, with < and > (or the arrow keys) to the rest. A phone shows the whole list and scrolls
+- **Settings:** the name of your tracker, the name of your favorites list, five looks (Premiere, Film noir, Neon, Matinee, Drive-in), import, backup and Shortcut keys
 - **iPhone Shortcuts:** add a title, or mark what you are watching as watched, without opening the app
 - **Import from Notion**, a backup file, and an offline copy to look things up without internet
 
