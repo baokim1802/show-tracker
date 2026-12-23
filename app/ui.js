@@ -83,19 +83,33 @@ export function whenWatched(title) {
 export const HEART = '<svg class="heart-shape" viewBox="0 0 24 24"><path d="M12 21c-.6 0-1.1-.2-1.6-.6C5.6 16.4 1.3 13 1.3 8.5 1.3 5.3 3.8 2.9 6.9 2.9c2.1 0 4 1.1 5.1 2.8 1.1-1.7 3-2.8 5.1-2.8 3.1 0 5.6 2.4 5.6 5.6 0 4.5-4.3 7.9-9.1 11.9-.5.4-1 .6-1.6.6z"/></svg>';
 /** The heart of a title on your favorites list. */
 export const FAVORITE_HEART = `<i class="fav-heart" aria-hidden="true">${HEART}</i> `;
-/** The short name of The Movie Database, shown in front of its score. */
-export const TMDB_NAME = 'TMDB';
+const SITE = { TMDB: 'TMDB', IMDB: 'IMDb', ROTTEN: 'Rotten Tomatoes', METACRITIC: 'Metacritic' };
+const TOMATO = '<svg class="tomato" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="9.6" r="6"/><path d="M8 5.4 4.4 3.2l.9 2.4-2.7.7L8 7.7l5.4-1.4-2.7-.7.9-2.4z"/></svg>';
+/** What stands in front of a site's score: a yellow label for IMDb, a tomato for Rotten Tomatoes, a round M for Metacritic, the name for TMDB. */
+const MARK = {
+  [SITE.TMDB]: SITE.TMDB,
+  [SITE.IMDB]: `<span class="mark imdb">${SITE.IMDB}</span>`,
+  [SITE.ROTTEN]: TOMATO,
+  [SITE.METACRITIC]: '<span class="mark metacritic">M</span>',
+};
+/** A site's score with its mark. Pointing at it shows the name of the site. */
+export const siteScore = (site, score, cls = '') => `<small class="${cls}" data-tip="${site}">${MARK[site]} <span class="num">${score}</span></small>`;
 const PERCENT_SIGN = '%';
+const hasScore = (score) => score !== null && score !== undefined;
 /** The scores a title has on other sites, as [site, score] with the ones it does not have left out. */
 export const siteScores = (title) => [
-  [TMDB_NAME, title.tmdb_score],
-  ['IMDb', title.imdb_score],
-  ['Rotten Tomatoes', title.rotten_score, PERCENT_SIGN],
-  ['Metacritic', title.metacritic_score],
-].filter(([, score]) => score !== null && score !== undefined).map(([site, score, unit = '']) => [site, `${score}${unit}`]);
-/** The score on TMDB, in the bottom corner of a poster. */
-const tmdbScore = (title) => (title.tmdb_score === null ? '' : `<small class="grade tmdb">${TMDB_NAME} ${title.tmdb_score}</small>`);
-export const card = (title, note = whenWatched(title)) => titleLink(title, `${poster(title, tmdbScore(title))}${title.status === STATUS.WATCHING ? '<em class="on-air">Watching</em>' : ''}
+  [SITE.TMDB, title.tmdb_score],
+  [SITE.IMDB, title.imdb_score],
+  [SITE.ROTTEN, title.rotten_score, PERCENT_SIGN],
+  [SITE.METACRITIC, title.metacritic_score],
+].filter(([, score]) => hasScore(score)).map(([site, score, unit = '']) => [site, `${score}${unit}`]);
+/** The scores on IMDb and Rotten Tomatoes, in the bottom corners of a poster. A title that has neither shows its score on TMDB. */
+function posterScores(title) {
+  const corner = (side, site, score, unit = '') => (hasScore(score) ? siteScore(site, `${score}${unit}`, `grade site ${side}`) : '');
+  const known = corner('left', SITE.IMDB, title.imdb_score) + corner('right', SITE.ROTTEN, title.rotten_score, PERCENT_SIGN);
+  return known || corner('right', SITE.TMDB, title.tmdb_score);
+}
+export const card = (title, note = whenWatched(title)) => titleLink(title, `${poster(title, posterScores(title))}${title.status === STATUS.WATCHING ? '<em class="on-air">Watching</em>' : ''}
   ${title.rating === null ? '' : `<b class="grade">${title.rating}</b>`}
   <span class="info"><strong>${title.favorite ? FAVORITE_HEART : ''}${esc(fullTitle(title))}</strong>${stars(title.rating)}<small>${esc(note)}</small></span>`, 'card');
 

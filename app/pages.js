@@ -3,7 +3,7 @@ import { bars, stackedColumns } from './charts.js';
 import { favoritesTitle, state, titleById, watching } from './data.js';
 import { KIND, KIND_LABEL, LOOKUP, MAX_RATING, STATUS, fullTitle } from './rules.js';
 import { MONTHS_IN_YEAR, average, daysBetween, finishedWatches, lastSeen, median, monthOf, ofKind, tally, today, watchesInYear, yearOf, yearsOf } from './stats.js';
-import { FAVORITE_HEART, STATUSES, arrow, card, chips, empty, esc, line, link, monthName, picture, plain, plural, poster, showDay, siteScores, stars, titleLink, whenWatched } from './ui.js';
+import { FAVORITE_HEART, STATUSES, arrow, card, chips, empty, esc, line, link, monthName, picture, plain, plural, poster, showDay, siteScore, siteScores, stars, titleLink, whenWatched } from './ui.js';
 
 const TOP_RATING = 9; // a title with this rating or more is top rated
 const TOP = 5;
@@ -194,7 +194,7 @@ export function title(id) {
     ['Lists', t.lists.map((l) => `<a class="chip" href="#/list/${l.id}">${esc(l.name)}</a>`).join('')],
   ].filter(([, v]) => v);
   const yours = t.rating === null ? '' : `<b class="n">${t.rating}</b>${stars(t.rating)}`;
-  const elsewhere = siteScores(t).map(([site, score]) => `<small>${site} <b>${score}</b></small>`).join('');
+  const elsewhere = siteScores(t).map(([site, score]) => siteScore(site, score)).join('');
   const others = state.titles.filter((x) => x.id !== t.id && x.kind === t.kind && plain(x.title) === plain(t.title));
   return `<article class="title">${scene(t)}
     <div class="head">${back}<div class="side">${poster(t)}<button class="btn" data-do="poster" data-id="${t.id}">Change poster</button></div>

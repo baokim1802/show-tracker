@@ -96,7 +96,15 @@ input[type=checkbox] { accent-color: var(--accent); width: 17px; height: 17px; f
 .stars { display: inline-block; font-size: 14px; letter-spacing: 1px; line-height: 1; color: transparent; -webkit-background-clip: text; background-clip: text;
   background-image: linear-gradient(90deg, var(--star) var(--fill), var(--star-off) var(--fill)); }
 .grade { position: absolute; top: 7px; right: 7px; min-width: 30px; padding: 3px 6px; border-radius: 999px; text-align: center; font: 600 12.5px/1.4 var(--label); background: var(--grade); color: var(--grade-ink); box-shadow: 0 2px 6px #0006; }
-.grade.tmdb { top: auto; bottom: 7px; font-weight: 500; font-size: 10.5px; letter-spacing: .04em; background: #000b; color: #fff; }
+.grade.site { top: auto; bottom: 7px; padding: 2px 6px; font-weight: 500; font-size: 10.5px; letter-spacing: .04em; background: #000b; color: #fff; }
+.grade.site.left { right: auto; left: 7px; }
+/* The marks of the sites in front of their scores. */
+.mark { display: inline-block; font-weight: 700; line-height: 1.35; text-align: center; }
+.mark.imdb { padding: 0 .35em; border-radius: .25em; background: #f5c518; color: #000; }
+.mark.metacritic { width: 1.35em; border-radius: 50%; background: #000; color: #fc3; box-shadow: 0 0 0 1px #fc3; }
+.tomato { width: 1.2em; height: 1.2em; vertical-align: -.22em; }
+.tomato circle { fill: #fa320a; }
+.tomato path { fill: #00912d; }
 .on-air { position: absolute; top: 9px; left: 0; padding: 2px 9px 2px 8px; border-radius: 0 999px 999px 0; background: var(--primary); color: var(--primary-ink); font: 500 10.5px/1.6 var(--label); font-style: normal; text-transform: uppercase; letter-spacing: .14em; }
 .on-air::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: currentColor; animation: blink 1.6s infinite; }
 @keyframes blink { 50% { opacity: .2; } }
@@ -182,7 +190,7 @@ input[type=checkbox] { accent-color: var(--accent); width: 17px; height: 17px; f
 .score .n { font-size: 44px; line-height: 1; color: var(--accent); }
 .score .stars { font-size: 24px; }
 /* The scores on other sites, after your own rating. */
-.score small b { font-size: 20px; font-weight: 600; color: var(--ink); margin-left: 4px; }
+.score small .num { font-size: 20px; font-weight: 600; color: var(--ink); margin-left: 4px; }
 .score .stars + small { padding-left: 14px; border-left: 1px solid var(--line); }
 .about { max-width: 68ch; margin: 0; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 9px 16px; margin: 0; align-items: baseline; }
