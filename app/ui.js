@@ -58,10 +58,10 @@ export function watchPictures() {
 const SHADES = 6;
 /** One of the drawn poster colors, always the same one for the same text. */
 const shadeOf = (text) => `shade${[...text].reduce((n, c) => n + c.codePointAt(0), 0) % SHADES}`;
-/** A poster, or a drawn one with the name while there is no picture. */
-export const poster = (title) => (title.poster_url
-  ? `<span class="poster">${picture(title.poster_url)}</span>`
-  : `<span class="poster drawn ${shadeOf(title.title)}"><i>${esc(KIND_LABEL[title.kind])}</i><b>${esc(title.title)}</b></span>`);
+/** A poster, or a drawn one with the name while there is no picture. `corner` is drawn on top of it. */
+export const poster = (title, corner = '') => (title.poster_url
+  ? `<span class="poster">${picture(title.poster_url)}${corner}</span>`
+  : `<span class="poster drawn ${shadeOf(title.title)}"><i>${esc(KIND_LABEL[title.kind])}</i><b>${esc(title.title)}</b>${corner}</span>`);
 
 const PERCENT = 100;
 /** Five stars filled as far as the rating goes: 8.5 out of 10 fills four and a quarter. */
@@ -83,10 +83,18 @@ export function whenWatched(title) {
 export const FAVORITE_HEART = '<i class="fav-heart" aria-hidden="true">♥\uFE0E</i> ';
 /** The short name of The Movie Database, shown in front of its score. */
 export const TMDB_NAME = 'TMDB';
-/** Your rating on the corner of a poster, with the score on TMDB under it. */
-const grades = (title) => `<span class="grades">${title.rating === null ? '' : `<b class="grade">${title.rating}</b>`}${title.tmdb_score === null ? '' : `<b class="grade tmdb">${TMDB_NAME} ${title.tmdb_score}</b>`}</span>`;
-export const card = (title, note = whenWatched(title)) => titleLink(title, `${poster(title)}${title.status === STATUS.WATCHING ? '<em class="on-air">Watching</em>' : ''}
-  ${grades(title)}
+const PERCENT_SIGN = '%';
+/** The scores a title has on other sites, as [site, score] with the ones it does not have left out. */
+export const siteScores = (title) => [
+  [TMDB_NAME, title.tmdb_score],
+  ['IMDb', title.imdb_score],
+  ['Rotten Tomatoes', title.rotten_score, PERCENT_SIGN],
+  ['Metacritic', title.metacritic_score],
+].filter(([, score]) => score !== null && score !== undefined).map(([site, score, unit = '']) => [site, `${score}${unit}`]);
+/** The score on TMDB, in the bottom corner of a poster. */
+const tmdbScore = (title) => (title.tmdb_score === null ? '' : `<small class="grade tmdb">${TMDB_NAME} ${title.tmdb_score}</small>`);
+export const card = (title, note = whenWatched(title)) => titleLink(title, `${poster(title, tmdbScore(title))}${title.status === STATUS.WATCHING ? '<em class="on-air">Watching</em>' : ''}
+  ${title.rating === null ? '' : `<b class="grade">${title.rating}</b>`}
   <span class="info"><strong>${title.favorite ? FAVORITE_HEART : ''}${esc(fullTitle(title))}</strong>${stars(title.rating)}<small>${esc(note)}</small></span>`, 'card');
 
 const ARROW = { BACK: 'M10 2 4 8l6 6', ON: 'm6 2 6 6-6 6' };

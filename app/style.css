@@ -96,11 +96,7 @@ input[type=checkbox] { accent-color: var(--accent); width: 17px; height: 17px; f
 .stars { display: inline-block; font-size: 14px; letter-spacing: 1px; line-height: 1; color: transparent; -webkit-background-clip: text; background-clip: text;
   background-image: linear-gradient(90deg, var(--star) var(--fill), var(--star-off) var(--fill)); }
 .grade { position: absolute; top: 7px; right: 7px; min-width: 30px; padding: 3px 6px; border-radius: 999px; text-align: center; font: 600 12.5px/1.4 var(--label); background: var(--grade); color: var(--grade-ink); box-shadow: 0 2px 6px #0006; }
-.grades { position: absolute; top: 7px; right: 7px; display: grid; justify-items: end; gap: 4px; }
-.grades .grade { position: static; }
-/* On a title you are watching, the TMDB score goes under the Watching ribbon. */
-.on-air + .grades > .tmdb:first-child { margin-top: 24px; }
-.grade.tmdb { font-weight: 500; font-size: 10.5px; letter-spacing: .04em; background: #000b; color: #fff; }
+.grade.tmdb { top: auto; bottom: 7px; font-weight: 500; font-size: 10.5px; letter-spacing: .04em; background: #000b; color: #fff; }
 .on-air { position: absolute; top: 9px; left: 0; padding: 2px 9px 2px 8px; border-radius: 0 999px 999px 0; background: var(--primary); color: var(--primary-ink); font: 500 10.5px/1.6 var(--label); font-style: normal; text-transform: uppercase; letter-spacing: .14em; }
 .on-air::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: currentColor; animation: blink 1.6s infinite; }
 @keyframes blink { 50% { opacity: .2; } }
@@ -198,10 +194,10 @@ input[type=checkbox] { accent-color: var(--accent); width: 17px; height: 17px; f
 .title .main { display: grid; gap: 12px; justify-items: start; min-width: 0; padding-top: clamp(0px, 5vw, 60px); }
 .title h1 { font-size: clamp(28px, 5vw, 58px); text-shadow: var(--title-shadow); }
 .part { font: 500 .4em/1 var(--label); font-style: normal; letter-spacing: .1em; padding: 4px 9px; border: 1px solid currentColor; border-radius: 6px; vertical-align: middle; color: var(--accent); white-space: nowrap; }
-.score { display: flex; align-items: center; gap: 12px; margin: 0; }
+.score { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; }
 .score .n { font-size: 44px; line-height: 1; color: var(--accent); }
 .score .stars { font-size: 24px; }
-/* The score on TMDB, after your own rating. */
+/* The scores on other sites, after your own rating. */
 .score small b { font-size: 20px; font-weight: 600; color: var(--ink); margin-left: 4px; }
 .score .stars + small { padding-left: 14px; border-left: 1px solid var(--line); }
 .about { max-width: 68ch; margin: 0; }

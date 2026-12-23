@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { createClient } from '../app/supa.js';
-import { KEY_HEADER, KIND, LOOKUP, STATUS, lookupPatch, sha256Hex, splitPart, titleCase } from '../supabase/functions/_shared/rules.js';
+import { KEY_HEADER, KIND, LOOKUP, SCORES, STATUS, lookupPatch, scoresPatch, sha256Hex, splitPart, titleCase } from '../supabase/functions/_shared/rules.js';
 import { createDb } from '../supabase/functions/show-api/db.js';
 import { createHandler } from '../supabase/functions/show-api/handler.js';
+import { OmdbError, createOmdb } from '../supabase/functions/show-api/omdb.js';
 import { TmdbError, bestMatch, createTmdb } from '../supabase/functions/show-api/tmdb.js';
 import { PEOPLE, PUBLISHABLE_KEY, SECRET_KEY, memoryStorage, startSupabase } from './local-supabase.js';
+import { SAMPLE_SCORES, createSampleOmdb } from './sample-omdb.js';
 import { createSampleTmdb } from './sample-tmdb.js';
 
 const KEY = 'sh_test';
 const URL_OF = (supa) => `${supa.url}/functions/v1/show-api`;
-let supa, me, other, tmdb, broken;
+let supa, me, other, tmdb, broken, omdbBroken;
 
 async function shortcut(body, key = KEY) {
   const res = await fetch(URL_OF(supa), { method: 'POST', headers: { [KEY_HEADER]: key }, body: typeof body === 'string' ? body : JSON.stringify(body) });
@@ -26,7 +28,10 @@ before(async () => {
   const sample = createSampleTmdb();
   // The sample answers, unless a test makes The Movie Database fail.
   tmdb = Object.fromEntries(Object.entries(sample).map(([name, ask]) => [name, (...args) => { if (broken) throw new TmdbError('The Movie Database did not answer. Please try again.'); return ask(...args); }]));
-  supa.setHandler(createHandler({ db: createDb({ url: supa.url, secretKey: SECRET_KEY, fetchUrl: fetch }), tmdb }));
+  // The sample scores, unless a test makes the Open Movie Database fail.
+  const sampleOmdb = createSampleOmdb();
+  const omdb = { scores: (imdbId) => { if (omdbBroken) throw new OmdbError('The Open Movie Database did not answer. Please try again.'); return sampleOmdb.scores(imdbId); } };
+  supa.setHandler(createHandler({ db: createDb({ url: supa.url, secretKey: SECRET_KEY, fetchUrl: fetch }), tmdb, omdb }));
   [me, other] = await Promise.all(PEOPLE.map(signIn));
   await me.insert('show_api_keys', { name: 'iPhone', key_hash: await sha256Hex(KEY), timezone: 'Asia/Ho_Chi_Minh' });
 });
@@ -136,6 +141,74 @@ test('without a key for The Movie Database the website is told so', async () => 
   assert.equal((await added.json()).result, 'added', 'shortcuts still add titles');
 });
 
+const scoresOf = (row) => [row.imdb_score, row.rotten_score, row.metacritic_score, row.scores_status];
+const SAMPLE_ROW = [SAMPLE_SCORES.imdb, SAMPLE_SCORES.rottenTomatoes, SAMPLE_SCORES.metacritic, SCORES.DONE];
+const NOT_ASKED = [null, null, null, SCORES.NONE];
+
+test('a title gets its scores on other sites, at once or later', async () => {
+  const { id } = await add('Scored', KIND.MOVIE, STATUS.WATCHLIST, '2026-12-01');
+  await assert.rejects(me.invoke('show-api', { titleId: id, scores: true }), /Find the details/);
+  await me.invoke('show-api', { titleId: id });
+  let row = await rowOf('Scored');
+  assert.equal(row.imdb_id, `tt${row.tmdb_id}`);
+  assert.deepEqual(scoresOf(row), SAMPLE_ROW);
+
+  const later = await add('Scored Later', KIND.MOVIE, STATUS.WATCHLIST, '2026-12-01');
+  omdbBroken = true;
+  assert.equal((await me.invoke('show-api', { titleId: later.id })).status, LOOKUP.DONE, 'the details are filled in without the scores');
+  assert.deepEqual(scoresOf(await rowOf('Scored Later')), NOT_ASKED);
+  await assert.rejects(me.invoke('show-api', { titleId: later.id, scores: true }), /did not answer/);
+  omdbBroken = false;
+  assert.equal((await me.invoke('show-api', { titleId: later.id, scores: true })).status, LOOKUP.DONE);
+  assert.deepEqual(scoresOf(await rowOf('Scored Later')), SAMPLE_ROW);
+  await assert.rejects(other.invoke('show-api', { titleId: later.id, scores: true }), /not in your tracker/);
+});
+
+test('without a key for the Open Movie Database titles are filled in without scores', async () => {
+  const handle = createHandler({ db: createDb({ url: supa.url, secretKey: SECRET_KEY, fetchUrl: fetch }), tmdb, omdb: null });
+  const session = memoryStorage();
+  const client = createClient({ url: supa.url, publishableKey: PUBLISHABLE_KEY, storage: session });
+  await client.signIn(PEOPLE[0].email, PEOPLE[0].password);
+  const ask = (body) => handle(new Request('http://x', { method: 'POST', headers: { authorization: `Bearer ${session.load().access_token}` }, body: JSON.stringify(body) }));
+  const { id } = await add('No Scores', KIND.MOVIE, STATUS.WATCHLIST, '2026-12-01');
+  assert.equal((await (await ask({ titleId: id })).json()).status, LOOKUP.DONE);
+  const row = await rowOf('No Scores');
+  assert.ok(row.imdb_id && row.poster_url);
+  assert.deepEqual(scoresOf(row), NOT_ASKED);
+  const res = await ask({ titleId: id, scores: true });
+  assert.equal(res.status, 503);
+  assert.match((await res.json()).message, /OMDB_API_KEY/);
+});
+
+test('answers of the Open Movie Database are read as numbers', async () => {
+  const asked = [];
+  const answers = {
+    tt1: { Title: 'Up', Ratings: [{ Source: 'Internet Movie Database', Value: '8.3/10' }, { Source: 'Rotten Tomatoes', Value: '98%' }, { Source: 'Metacritic', Value: '88/100' }], Metascore: '88', imdbRating: '8.3', Response: 'True' },
+    tt2: { Title: 'Little Known', Ratings: [{ Source: 'Internet Movie Database', Value: '6.1/10' }], Metascore: 'N/A', imdbRating: '6.1', Response: 'True' },
+    tt3: { Title: 'Not Rated', Ratings: [], Metascore: 'N/A', imdbRating: 'N/A', Response: 'True' },
+  };
+  const fetchUrl = async (url) => {
+    asked.push(url);
+    const id = new URL(url).searchParams.get('i');
+    if (id === 'tt401') return Response.json({ Response: 'False', Error: 'Invalid API key!' }, { status: 401 });
+    if (id === 'tt500') return new Response('down', { status: 500 });
+    return Response.json(answers[id] ?? { Response: 'False', Error: 'Incorrect IMDb ID.' });
+  };
+  const real = createOmdb({ key: 'abc', fetchUrl });
+  assert.deepEqual(await real.scores('tt1'), { imdb: 8.3, rottenTomatoes: 98, metacritic: 88 });
+  assert.equal(asked[0], 'https://www.omdbapi.com/?i=tt1&apikey=abc');
+  assert.deepEqual(await real.scores('tt2'), { imdb: 6.1, rottenTomatoes: null, metacritic: null });
+  assert.deepEqual(await real.scores('tt3'), { imdb: null, rottenTomatoes: null, metacritic: null });
+  assert.deepEqual(await real.scores('tt9'), { imdb: null, rottenTomatoes: null, metacritic: null }, 'a title it does not have');
+  await assert.rejects(real.scores('tt401'), (err) => err instanceof OmdbError && /Invalid API key!.*OMDB_API_KEY/.test(err.message));
+  await assert.rejects(real.scores('tt500'), /error \(500\)/);
+  await assert.rejects(createOmdb({ key: 'abc', fetchUrl: async () => { throw new Error('no network'); } }).scores('tt1'), /did not answer/);
+
+  assert.deepEqual(scoresPatch({ imdb: 8.3, rottenTomatoes: null, metacritic: 88 }), { scores_status: SCORES.DONE, imdb_score: 8.3, rotten_score: null, metacritic_score: 88 });
+  assert.deepEqual(scoresPatch({}), { scores_status: SCORES.DONE, imdb_score: null, rotten_score: null, metacritic_score: null });
+  assert.deepEqual(scoresPatch(null), { scores_status: SCORES.NONE, imdb_score: null, rotten_score: null, metacritic_score: null });
+});
+
 test('statuses keep the dates in step', async () => {
   const { id } = await add('Steps', KIND.SHOW, STATUS.WATCHING, '2026-03-01');
   await me.rpc('show_set_status', { p_title: id, p_status: STATUS.STOPPED, p_day: '2026-03-05' });
@@ -196,8 +269,8 @@ test('names are split and capitalized', () => {
 
 test('a lookup fills what is empty, and replaces only when asked', () => {
   const row = { language: 'Korean', genres: [], actors: ['Me'], release_year: null, runtime: null, season_count: null, episode_count: null, original_title: null, description: '', poster_url: null, backdrop_url: null };
-  const found = { tmdbId: 5, score: 8.1, language: 'English', genres: ['Drama'], actors: ['A'], releaseYear: 2020, runtime: null, seasonCount: 2, episodeCount: null, originalTitle: null, description: 'About', posterUrl: 'p', backdropUrl: null };
-  assert.deepEqual(lookupPatch(row, found), { genres: ['Drama'], release_year: 2020, season_count: 2, description: 'About', poster_url: 'p', tmdb_id: 5, tmdb_score: 8.1 });
+  const found = { tmdbId: 5, score: 8.1, imdbId: 'tt5', language: 'English', genres: ['Drama'], actors: ['A'], releaseYear: 2020, runtime: null, seasonCount: 2, episodeCount: null, originalTitle: null, description: 'About', posterUrl: 'p', backdropUrl: null };
+  assert.deepEqual(lookupPatch(row, found), { genres: ['Drama'], release_year: 2020, season_count: 2, description: 'About', poster_url: 'p', tmdb_id: 5, tmdb_score: 8.1, imdb_id: 'tt5' });
   const replaced = lookupPatch(row, found, true);
   assert.deepEqual([replaced.language, replaced.actors, replaced.backdrop_url], ['English', ['A'], null]);
 });
@@ -206,8 +279,8 @@ test('answers of The Movie Database are read the same for movies and shows', asy
   const asked = [];
   const answers = {
     '/3/search/multi': { results: [{ media_type: 'person', id: 1, name: 'Someone' }, { media_type: 'tv', id: 2, name: 'Love Game', original_name: '永夜星河', first_air_date: '2024-11-01', poster_path: '/p.jpg', overview: '' }, { media_type: 'movie', id: 3, title: 'Up', original_title: 'Up', release_date: '2009-05-28', poster_path: null, overview: 'A house flies.' }] },
-    '/3/tv/2': { id: 2, name: 'Love Game', original_name: '永夜星河', original_language: 'zh', overview: 'Story', genres: [{ id: 1, name: 'Sci-Fi & Fantasy' }, { id: 2, name: 'Reality' }], episode_run_time: [45], number_of_seasons: 1, number_of_episodes: 32, first_air_date: '2024-11-01', poster_path: '/p.jpg', backdrop_path: '/b.jpg', vote_average: 8.26, vote_count: 9, credits: { cast: [{ name: 'A' }, { name: 'B' }] } },
-    '/3/movie/3': { id: 3, title: 'Up', original_title: 'Up', original_language: 'en', overview: '', genres: [{ id: 3, name: 'Science Fiction' }], runtime: 96, release_date: '2009-05-28', poster_path: null, backdrop_path: null, vote_average: 0, vote_count: 0 },
+    '/3/tv/2': { id: 2, external_ids: { imdb_id: 'tt2' }, name: 'Love Game', original_name: '永夜星河', original_language: 'zh', overview: 'Story', genres: [{ id: 1, name: 'Sci-Fi & Fantasy' }, { id: 2, name: 'Reality' }], episode_run_time: [45], number_of_seasons: 1, number_of_episodes: 32, first_air_date: '2024-11-01', poster_path: '/p.jpg', backdrop_path: '/b.jpg', vote_average: 8.26, vote_count: 9, credits: { cast: [{ name: 'A' }, { name: 'B' }] } },
+    '/3/movie/3': { id: 3, imdb_id: 'tt3', title: 'Up', original_title: 'Up', original_language: 'en', overview: '', genres: [{ id: 3, name: 'Science Fiction' }], runtime: 96, release_date: '2009-05-28', poster_path: null, backdrop_path: null, vote_average: 0, vote_count: 0 },
     '/3/tv/2/images': { posters: [{ file_path: '/1.jpg' }], backdrops: [] },
   };
   const fetchUrl = async (url, options) => {
@@ -223,9 +296,11 @@ test('answers of The Movie Database are read the same for movies and shows', asy
   const show = await real.details(2, KIND.SHOW);
   assert.deepEqual([show.language, show.genres, show.actors, show.runtime, show.seasonCount, show.episodeCount, show.originalTitle, show.score, show.releaseYear], ['Chinese', ['Sci-Fi', 'Fantasy', 'Reality TV'], ['A', 'B'], 45, 1, 32, '永夜星河', 8.3, 2024]);
   assert.deepEqual([show.posterUrl, show.backdropUrl], ['https://image.tmdb.org/t/p/w500/p.jpg', 'https://image.tmdb.org/t/p/w1280/b.jpg']);
-  assert.match(asked.at(-1)[0], /\/3\/tv\/2\?append_to_response=credits$/);
+  assert.match(asked.at(-1)[0], /\/3\/tv\/2\?append_to_response=credits%2Cexternal_ids$/);
+  assert.equal(show.imdbId, 'tt2');
   const movie = await real.details(3, KIND.MOVIE);
   assert.deepEqual([movie.language, movie.genres, movie.actors, movie.runtime, movie.seasonCount, movie.originalTitle, movie.score, movie.description, movie.posterUrl], ['English', ['Sci-Fi'], [], 96, null, null, null, null, null]);
+  assert.equal(movie.imdbId, 'tt3');
   assert.equal(await real.details(99, KIND.MOVIE), null);
   assert.deepEqual(await real.pictures(2, KIND.SHOW), { posters: ['https://image.tmdb.org/t/p/w500/1.jpg'], backdrops: [] });
   await assert.rejects(real.details(401, KIND.MOVIE), (err) => err instanceof TmdbError && /TMDB_API_TOKEN/.test(err.message));

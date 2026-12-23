@@ -366,8 +366,8 @@ async function changePicture(id, column, url) {
 // ---------- looking up many titles ----------
 
 let bulk = null;
-/** Looks up a list of titles, a few at a time, and shows how far it is. */
-async function lookUpAll(queue) {
+/** Looks up a list of titles, a few at a time, and shows how far it is. `ask` looks one title up by its id. */
+async function lookUpAll(queue, ask) {
   const total = queue.length;
   let done = 0, found = 0, inARow = 0, reason = '';
   bulk = { stop: false };
@@ -381,7 +381,7 @@ async function lookUpAll(queue) {
     while (queue.length && !bulk.stop) {
       const t = queue.shift();
       try {
-        if ((await data.lookUp(t.id)).status === LOOKUP.DONE) found++;
+        if ((await ask(t.id)).status === LOOKUP.DONE) found++;
         inARow = 0;
       } catch (err) {
         reason = err.message;
@@ -410,14 +410,16 @@ function settingsSheet() {
       ${field('Name of your favorites list', 'favorites', { value: data.favoritesTitle(), attrs: `maxlength="${data.MAX_NAME}"`, hint: `The titles with a heart, in Lists. Leave it empty for "${data.DEFAULT_FAVORITES_TITLE}".` })}</div>${buttons()}`)}
     ${themeChoice()}
     <ul class="list">${row('fill-sheet', 'Fill in missing details', bulk ? 'Working…' : left || '')}${row('import-sheet', 'Import from Notion')}${row('keys-sheet', 'iPhone Shortcuts')}${row('backup', 'Download a backup', 'Everything except pictures')}${row('sign-out', 'Sign out', esc(db.user.email))}</ul>
-    <p class="credit"><img src="tmdb.svg" alt="TMDB" width="64"> This product uses the TMDB API but is not endorsed or certified by TMDB. Posters and details come from The Movie Database.</p>`);
+    <p class="credit"><img src="tmdb.svg" alt="TMDB" width="64"> This product uses the TMDB API but is not endorsed or certified by TMDB. Posters and details come from The Movie Database. Scores from IMDb, Rotten Tomatoes and Metacritic come from the OMDb API.</p>`);
 }
 
 function fillSheet() {
   const left = data.missingDetails().length;
   const lost = state.titles.filter((t) => t.lookup_status === LOOKUP.NOT_FOUND).length;
+  const unscored = data.missingScores().length;
   const idle = `<p>${left ? `${plural(left, 'title')} ${left === 1 ? 'has' : 'have'} not been looked up yet. The lookup finds posters, the cast and more in The Movie Database. It never changes what you typed.` : 'Every title has been looked up.'}</p>
     ${left ? `<button class="btn primary" data-do="bulk">Fill in all ${left}</button>` : ''}
+    ${unscored ? `<p>${plural(unscored, 'title')} ${unscored === 1 ? 'has' : 'have'} not been asked for ${unscored === 1 ? 'its' : 'their'} scores on IMDb, Rotten Tomatoes and Metacritic yet.</p><button class="btn" data-do="bulk-scores">Get the scores for all ${unscored}</button>` : ''}
     ${lost ? `<p>${plural(lost, 'title')} could not be found by name. <a href="#/library?lookup=${LOOKUP.NOT_FOUND}" data-do="close">Show ${lost === 1 ? 'it' : 'them'}</a>, open one and press "Find details" to search under another name.</p>` : ''}`;
   openSheet('Fill in missing details', `<div id="bulk">${bulk?.html ?? idle}</div>`);
 }
@@ -555,7 +557,8 @@ const ACTIONS = {
     if (table === TABLE.LISTS) location.hash = '#/lists';
     await reload();
   },
-  bulk: () => lookUpAll(data.missingDetails()),
+  bulk: () => lookUpAll(data.missingDetails(), data.lookUp),
+  'bulk-scores': () => lookUpAll(data.missingScores(), data.lookUpScores),
   'stop-bulk': () => { bulk.stop = true; toast('Stopping after the titles that are being looked up now.'); },
   'import-now': importNow,
   'new-key': () => openSheet('New key', form('key', '', `${field('Name', 'name', { value: 'iPhone', required: true })}${buttons()}`)),

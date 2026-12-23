@@ -3,7 +3,7 @@ import { bars, stackedColumns } from './charts.js';
 import { favoritesTitle, state, titleById, watching } from './data.js';
 import { KIND, KIND_LABEL, LOOKUP, MAX_RATING, STATUS, fullTitle } from './rules.js';
 import { MONTHS_IN_YEAR, average, daysBetween, finishedWatches, lastSeen, median, monthOf, ofKind, tally, today, watchesInYear, yearOf, yearsOf } from './stats.js';
-import { FAVORITE_HEART, STATUSES, TMDB_NAME, arrow, card, chips, empty, esc, line, link, monthName, picture, plain, plural, poster, showDay, stars, titleLink, whenWatched } from './ui.js';
+import { FAVORITE_HEART, STATUSES, arrow, card, chips, empty, esc, line, link, monthName, picture, plain, plural, poster, showDay, siteScores, stars, titleLink, whenWatched } from './ui.js';
 
 const TOP_RATING = 9; // a title with this rating or more is top rated
 const TOP = 5;
@@ -194,7 +194,7 @@ export function title(id) {
     ['Lists', t.lists.map((l) => `<a class="chip" href="#/list/${l.id}">${esc(l.name)}</a>`).join('')],
   ].filter(([, v]) => v);
   const yours = t.rating === null ? '' : `<b class="n">${t.rating}</b>${stars(t.rating)}`;
-  const onTmdb = t.tmdb_score === null ? '' : `<small>${TMDB_NAME} <b>${t.tmdb_score}</b></small>`;
+  const elsewhere = siteScores(t).map(([site, score]) => `<small>${site} <b>${score}</b></small>`).join('');
   const others = state.titles.filter((x) => x.id !== t.id && x.kind === t.kind && plain(x.title) === plain(t.title));
   return `<article class="title">${scene(t)}
     <div class="head">${back}<div class="side">${poster(t)}<button class="btn" data-do="poster" data-id="${t.id}">Change poster</button></div>
@@ -205,7 +205,7 @@ export function title(id) {
           <button class="btn fav" data-do="favorite" data-id="${t.id}" aria-pressed="${t.favorite}">${FAVORITE_HEART}${esc(favoritesTitle())}</button>
           <button class="btn" data-do="edit" data-id="${t.id}">Edit</button>${t.lookup_status === LOOKUP.DONE ? `<button class="btn" data-do="find" data-id="${t.id}">Wrong title?</button>` : ''}</div>
         ${lookupPanel(t)}
-        ${yours || onTmdb ? `<p class="score">${yours}${onTmdb}</p>` : ''}
+        ${yours || elsewhere ? `<p class="score">${yours}${elsewhere}</p>` : ''}
         ${t.description ? `<p class="about">${esc(t.description)}</p>` : ''}
         <dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div></div>
     <div class="extras">

@@ -38,7 +38,7 @@ export function createSampleTmdb() {
         tmdbId, language: 'English', genres: ['Drama', 'Mystery'], actors: ['Sample Actor', 'Another Actor'], releaseYear: 2000 + (tmdbId % 25),
         runtime: kind === KIND.MOVIE ? 118 : 45, seasonCount: kind === KIND.SHOW ? 3 : null, episodeCount: kind === KIND.SHOW ? 24 : null,
         originalTitle: null, description: `Sample details for ${name} from the local test lookup.`,
-        posterUrl: drawing(name, 400, 600, tmdbId), backdropUrl: drawing(name, 1280, 720, tmdbId + 3), score: 7.4,
+        posterUrl: drawing(name, 400, 600, tmdbId), backdropUrl: drawing(name, 1280, 720, tmdbId + 3), score: 7.4, imdbId: `tt${tmdbId}`,
       };
     },
     async pictures(tmdbId) {

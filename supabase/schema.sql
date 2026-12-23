@@ -38,11 +38,21 @@ create table if not exists public.show_titles (
   favorite       boolean not null default false, -- on the favorites list; the app shows it under the name chosen in Settings
   tmdb_id        int,                    -- the entry in The Movie Database the details came from
   tmdb_score     numeric(3,1),           -- the average score people gave it there
+  imdb_id        text,                   -- the same title on IMDb, such as tt0111161
+  imdb_score     numeric(3,1),           -- its score on IMDb, out of 10
+  rotten_score   int,                    -- its score on Rotten Tomatoes, out of 100
+  metacritic_score int,                  -- its score on Metacritic, out of 100
+  scores_status  text not null default 'none' check (scores_status in ('none', 'done')), -- whether those three scores were asked for
   lookup_status  text not null default 'none' check (lookup_status in ('none', 'done', 'not_found')),
   created_at     timestamptz not null default now(),
   unique (user_id, notion_id)
 );
 alter table public.show_titles add column if not exists favorite boolean not null default false;
+alter table public.show_titles add column if not exists imdb_id text;
+alter table public.show_titles add column if not exists imdb_score numeric(3,1);
+alter table public.show_titles add column if not exists rotten_score int;
+alter table public.show_titles add column if not exists metacritic_score int;
+alter table public.show_titles add column if not exists scores_status text not null default 'none' check (scores_status in ('none', 'done'));
 
 -- One row each time you watch a title, so watching it again keeps the first dates.
 create table if not exists public.show_watches (

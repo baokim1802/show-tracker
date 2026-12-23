@@ -6,7 +6,7 @@ A movie and TV show tracker for the web and iPhone. It keeps your titles, dates,
 - **Home:** what you are watching, large, with a scene from it behind (it turns to the next one by itself, or use < and >), your latest titles on a strip of film, your watchlist, and the year in numbers
 - **Library:** every title with its poster, your rating as stars and the date, with search (accents don't matter) and filters by status, movie or show, service, language, year and genre
 - **Add a title:** type the name and choose the right one from TMDB's matches, so "The Host" from 2013 is not mixed up with the one from 2006. Write seasons after the name to track them on their own: `Squid Game (S1-2)`
-- **One title:** poster, details, your rating next to the score on TMDB (both are also on the poster cards), notes and photos, and a ticket for each time you watched it. **Wrong title?** chooses another TMDB entry; **Change poster** offers its other posters and scenes, or your own picture
+- **One title:** poster, details, your rating next to its scores on TMDB, IMDb, Rotten Tomatoes and Metacritic (yours and TMDB's are also on the poster cards), notes and photos, and a ticket for each time you watched it. **Wrong title?** chooses another TMDB entry; **Change poster** offers its other posters and scenes, or your own picture
 - **Favorites:** a list you choose yourself, marked with a heart. Press the heart button on a title, or **Choose titles** in the list, to mark several at once. When you open the list, a film countdown runs on a closed curtain, the curtain opens and the posters step out one by one. You can give the list your own name in Settings
 - **Lists:** Top rated on top (everything you rated 9 or more), then your favorites and your own lists, such as All Time Greats
 - **Stats:** movies and shows per month and per year, your ratings, your top 5, genres, services and languages
@@ -40,7 +40,16 @@ Try it with `npm start`, then open http://localhost:4343.
 
 The key is free for personal use. Without it the tracker still works; titles just have no posters or details.
 
-### 3. Function (lookups and Shortcuts)
+### 3. The Open Movie Database key
+
+This one is for the scores on IMDb, Rotten Tomatoes and Metacritic. You can leave it out: titles then show only your rating and TMDB's score.
+
+1. Ask for a free key at [omdbapi.com](https://www.omdbapi.com/apikey.aspx).
+2. Save it in Supabase under **Edge Functions → Secrets** as `OMDB_API_KEY`.
+
+A free key has a limit for each day. When it is used up, titles are still filled in, and **Settings → Fill in missing details → Get the scores** asks for the missing scores later.
+
+### 4. Function (lookups and Shortcuts)
 
 ```bash
 npx supabase login
@@ -49,22 +58,23 @@ npx supabase functions deploy show-api --use-api --remote=<project id>
 
 The project id is the first part of the Project URL.
 
-### 4. Website
+### 5. Website
 
 Push to GitHub, then in the repository set **Settings → Pages → Source** to **GitHub Actions**. Every push to `main` publishes the site.
 Your titles are not in the repository; they stay in Supabase.
 
 On the iPhone, open the site in Safari → **Share → Add to Home Screen**.
 
-### 5. Your Notion tracker
+### 6. Your Notion tracker
 
 In Notion: **••• → Export → Markdown & CSV**, with subpages. In the app: **Settings → Import from Notion**. You see what will be
 added before anything is saved. Importing again only adds new entries and never changes the ones you have.
 
 Then **Settings → Fill in missing details** looks every title up by its name. A title TMDB does not know under that name is listed
 there: open it, press **Find details** and search for its original or English name.
+Titles that were filled in before the Open Movie Database key was saved get their scores there too, with **Get the scores**.
 
-Not imported: Notion's "IMDB Rating" and "Number of Seasons/Movies" (TMDB gives its own score and the number of seasons), and "Stars" (drawn from your rating).
+Not imported: Notion's "IMDB Rating" and "Number of Seasons/Movies" (the lookups give the scores and the number of seasons), and "Stars" (drawn from your rating).
 
 ## iPhone Shortcut
 

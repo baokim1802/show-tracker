@@ -14,6 +14,8 @@ export const MAX_RATING = 10;
 export const RATING_STEP = 0.5;
 
 export const LOOKUP = { NONE: 'none', DONE: 'done', NOT_FOUND: 'not_found' };
+/** Whether a title's scores on IMDb, Rotten Tomatoes and Metacritic were asked for. */
+export const SCORES = { NONE: 'none', DONE: 'done' };
 export const IMAGE_BUCKET = 'show-images';
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // the same limit as the bucket in schema.sql
 export const API_FUNCTION = 'show-api';
@@ -38,7 +40,9 @@ const LOOKUP_FIELDS = [
   ['backdrop_url', 'backdropUrl'],
 ];
 /** Details that always follow the catalog entry, because you never type them yourself. */
-const CATALOG_FIELDS = [['tmdb_id', 'tmdbId'], ['tmdb_score', 'score']];
+const CATALOG_FIELDS = [['tmdb_id', 'tmdbId'], ['tmdb_score', 'score'], ['imdb_id', 'imdbId']];
+/** The scores of other sites: [column, name in the answer]. */
+const SCORE_FIELDS = [['imdb_score', 'imdb'], ['rotten_score', 'rottenTomatoes'], ['metacritic_score', 'metacritic']];
 
 const isBlank = (v) => v === null || v === undefined || (typeof v === 'string' ? !v.trim() : Array.isArray(v) && !v.length);
 
@@ -91,6 +95,16 @@ export function lookupPatch(row, found, replace = false) {
     if (replace || (isBlank(row[column]) && !isBlank(found[name]))) patch[column] = found[name];
   }
   for (const [column, name] of CATALOG_FIELDS) patch[column] = found[name];
+  return patch;
+}
+
+/**
+ * The columns to change after asking for the scores of other sites. A score that was not found is emptied.
+ * Without `found` nobody could be asked: the scores are emptied and the title waits for the next try.
+ */
+export function scoresPatch(found) {
+  const patch = { scores_status: found ? SCORES.DONE : SCORES.NONE };
+  for (const [column, name] of SCORE_FIELDS) patch[column] = found?.[name] ?? null;
   return patch;
 }
 

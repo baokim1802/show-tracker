@@ -70,7 +70,7 @@ export function createTmdb({ token, fetchUrl }) {
 
     /** The details of one title, or null when TMDB does not have it. */
     async details(tmdbId, kind) {
-      const d = await get(`/${TMDB_KIND[kind]}/${tmdbId}`, { append_to_response: 'credits' });
+      const d = await get(`/${TMDB_KIND[kind]}/${tmdbId}`, { append_to_response: 'credits,external_ids' });
       if (!d) return null;
       const name = d.title ?? d.name;
       const original = d.original_title ?? d.original_name;
@@ -88,6 +88,7 @@ export function createTmdb({ token, fetchUrl }) {
         posterUrl: picture(SIZE.POSTER, d.poster_path),
         backdropUrl: picture(SIZE.BACKDROP, d.backdrop_path),
         score: d.vote_count ? Math.round(d.vote_average * 10) / 10 : null,
+        imdbId: d.imdb_id || d.external_ids?.imdb_id || null,
       };
     },
 

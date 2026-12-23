@@ -1,7 +1,8 @@
 // The API. Two kinds of callers:
 //   an iPhone Shortcut, with its key in the x-show-key header: adds a title, moves it to another status, or lists what you are watching
-//   the website, with the signed-in person's token: searches The Movie Database, fills in a title's details, or lists its other pictures
-import { ADD_RESULT, KEY_HEADER, KEY_PREFIX, KIND, KIND_LABEL, LOOKUP, MAX_RATING, STATUS, STATUS_LABEL, fullTitle, lookupPatch, sameText, sha256Hex, splitPart, titleCase } from '../_shared/rules.js';
+//   the website, with the signed-in person's token: searches The Movie Database, fills in a title's details or its scores on other sites, or lists its other pictures
+import { ADD_RESULT, KEY_HEADER, KEY_PREFIX, KIND, KIND_LABEL, LOOKUP, MAX_RATING, STATUS, STATUS_LABEL, fullTitle, lookupPatch, sameText, scoresPatch, sha256Hex, splitPart, titleCase } from '../_shared/rules.js';
+import { OmdbError } from './omdb.js';
 import { TmdbError, bestMatch } from './tmdb.js';
 
 const HTTP = { OK: 200, BAD_REQUEST: 400, UNAUTHORIZED: 401, NOT_FOUND: 404, NOT_ALLOWED: 405, ERROR: 500, BAD_GATEWAY: 502, NOT_SET_UP: 503 };
@@ -9,6 +10,9 @@ const CHECK_VIOLATION = '23514'; // Postgres: a value breaks one of the table's 
 const MAX_TITLE = 300;
 const MAX_LISTED = 5; // titles to choose from in the Finish shortcut
 const NOT_SET_UP = 'Automatic details are not set up yet: the TMDB_API_TOKEN secret is missing in Supabase.';
+const SCORES_NOT_SET_UP = 'Scores from IMDb, Rotten Tomatoes and Metacritic are not set up yet: the OMDB_API_KEY secret is missing in Supabase.';
+const DETAILS_FIRST = 'Find the details of this title first.';
+const NO_SCORES = {}; // for a title that IMDb does not have
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -74,8 +78,8 @@ const MESSAGE = {
   [ADD_RESULT.UNCHANGED]: (title) => `👌 "${title}" is already in your tracker`,
 };
 
-/** `db` is the small database client from db.js; `tmdb` the client from tmdb.js, or null when its key is not set. */
-export function createHandler({ db, tmdb }) {
+/** `db` is the small database client from db.js; `tmdb` and `omdb` are the clients from tmdb.js and omdb.js, or null when their key is not set. */
+export function createHandler({ db, tmdb, omdb }) {
   const freshRow = async (id) => (await db.select('show_titles', `select=*&id=eq.${id}`))[0];
 
   /**
@@ -84,10 +88,31 @@ export function createHandler({ db, tmdb }) {
    */
   async function fillFrom(row, tmdbId, replace) {
     const found = await tmdb.details(tmdbId, row.kind);
+    const scores = found && await scoresNow(found.imdbId);
     const now = found && await freshRow(row.id); // you may have typed something in while TMDB was answering
     if (!now) return LOOKUP.NOT_FOUND;
-    await db.update('show_titles', `id=eq.${row.id}`, { ...lookupPatch(now, found, replace), lookup_status: LOOKUP.DONE });
+    await db.update('show_titles', `id=eq.${row.id}`, { ...lookupPatch(now, found, replace), lookup_status: LOOKUP.DONE, ...scores });
     return LOOKUP.DONE;
+  }
+
+  /** The score columns for a title that is being filled in. When OMDb cannot be asked now, the title is still filled in and its scores wait. */
+  async function scoresNow(imdbId) {
+    if (!omdb) return scoresPatch(null);
+    if (!imdbId) return scoresPatch(NO_SCORES);
+    try {
+      return scoresPatch(await omdb.scores(imdbId));
+    } catch (err) {
+      if (!(err instanceof OmdbError)) throw err;
+      return scoresPatch(null);
+    }
+  }
+
+  /** Asks for the scores of a title that has its details already. Returns "done" when at least one score was found. */
+  async function fillScores(row) {
+    const found = await tmdb.details(row.tmdb_id, row.kind);
+    const scores = scoresPatch(found?.imdbId ? await omdb.scores(found.imdbId) : NO_SCORES);
+    await db.update('show_titles', `id=eq.${row.id}`, { imdb_id: found?.imdbId ?? null, ...scores });
+    return [scores.imdb_score, scores.rotten_score, scores.metacritic_score].some((score) => score !== null) ? LOOKUP.DONE : LOOKUP.NOT_FOUND;
   }
 
   /** Finds a title on TMDB by its name and fills in what is empty. Returns its new lookup status. */
@@ -166,8 +191,13 @@ export function createHandler({ db, tmdb }) {
     const [row] = await db.select('show_titles', `select=*&user_id=eq.${user}&id=eq.${encodeURIComponent(textOf(body.titleId))}`);
     if (!row) return reply(HTTP.NOT_FOUND, { message: 'This title is not in your tracker.' });
     if (body.pictures) {
-      if (!row.tmdb_id) throw new BadRequest('Find the details of this title first.');
+      if (!row.tmdb_id) throw new BadRequest(DETAILS_FIRST);
       return reply(HTTP.OK, await tmdb.pictures(row.tmdb_id, row.kind));
+    }
+    if (body.scores) {
+      if (!omdb) return reply(HTTP.NOT_SET_UP, { message: SCORES_NOT_SET_UP });
+      if (!row.tmdb_id) throw new BadRequest(DETAILS_FIRST);
+      return reply(HTTP.OK, { status: await fillScores(row) });
     }
     const tmdbId = Number(body.tmdbId);
     if (body.tmdbId !== undefined && !Number.isInteger(tmdbId)) throw new BadRequest('That is not an entry of The Movie Database.');
@@ -189,7 +219,7 @@ export function createHandler({ db, tmdb }) {
       return reply(HTTP.UNAUTHORIZED, { message: `Send your key in the ${KEY_HEADER} header.` });
     } catch (err) {
       if (err instanceof BadRequest) return reply(HTTP.BAD_REQUEST, { message: err.message });
-      if (err instanceof TmdbError) return reply(HTTP.BAD_GATEWAY, { message: err.message });
+      if (err instanceof TmdbError || err instanceof OmdbError) return reply(HTTP.BAD_GATEWAY, { message: err.message });
       if (err.code === CHECK_VIOLATION) return reply(HTTP.BAD_REQUEST, { message: 'The last day is before the first day.' });
       console.error(err);
       return reply(HTTP.ERROR, { message: 'Something went wrong in the tracker. Please try again.' });

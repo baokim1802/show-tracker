@@ -1,5 +1,5 @@
 // Your tracker in memory, and every change to it. A copy stays on this device so the app opens offline.
-import { API_FUNCTION, IMAGE_BUCKET, LOOKUP, MAX_IMAGE_BYTES, STATUS, splitPart, titleCase } from './rules.js';
+import { API_FUNCTION, IMAGE_BUCKET, LOOKUP, MAX_IMAGE_BYTES, SCORES, STATUS, splitPart, titleCase } from './rules.js';
 import { lastSeen, today } from './stats.js';
 
 const COPY = 'show:data';
@@ -59,6 +59,8 @@ export async function refresh() {
 export const titleById = (id) => state.titles.find((t) => t.id === id);
 /** Titles the automatic lookup has not tried yet. Ones it could not find are left out: choose those yourself with "Find details". */
 export const missingDetails = () => state.titles.filter((t) => t.lookup_status === LOOKUP.NONE);
+/** Titles with details whose scores on IMDb, Rotten Tomatoes and Metacritic were not asked for yet. */
+export const missingScores = () => state.titles.filter((t) => t.lookup_status === LOOKUP.DONE && t.scores_status === SCORES.NONE);
 /** What you are watching, the one you started last first. */
 export const watching = () => state.titles.filter((t) => t.status === STATUS.WATCHING).sort((a, b) => lastSeen(b).localeCompare(lastSeen(a)));
 
@@ -99,6 +101,8 @@ export const removeRow = (table, id) => db.remove(table, `id=eq.${id}`);
 export const searchCatalog = async (search, kind) => (await db.invoke(API_FUNCTION, { search, kind })).results;
 /** Fills in a title's details and pictures: from the catalog entry you chose, or from the best match for its name. */
 export const lookUp = (titleId, tmdbId) => db.invoke(API_FUNCTION, { titleId, tmdbId });
+/** Asks for a title's scores on IMDb, Rotten Tomatoes and Metacritic. */
+export const lookUpScores = (titleId) => db.invoke(API_FUNCTION, { titleId, scores: true });
 /** Other posters and scene pictures of a title: { posters, backdrops }. */
 export const otherPictures = (titleId) => db.invoke(API_FUNCTION, { titleId, pictures: true });
 
