@@ -79,8 +79,10 @@ export function whenWatched(title) {
 }
 
 /** A poster with the name, your rating and the date under it. `note` replaces the date. */
-/** The heart of a title on your favorites list. The mark after it keeps an iPhone from drawing it as an emoji. */
-export const FAVORITE_HEART = '<i class="fav-heart" aria-hidden="true">♥\uFE0E</i> ';
+/** A full, round heart in the color of the text around it. */
+export const HEART = '<svg class="heart-shape" viewBox="0 0 24 24"><path d="M12 21c-.6 0-1.1-.2-1.6-.6C5.6 16.4 1.3 13 1.3 8.5 1.3 5.3 3.8 2.9 6.9 2.9c2.1 0 4 1.1 5.1 2.8 1.1-1.7 3-2.8 5.1-2.8 3.1 0 5.6 2.4 5.6 5.6 0 4.5-4.3 7.9-9.1 11.9-.5.4-1 .6-1.6.6z"/></svg>';
+/** The heart of a title on your favorites list. */
+export const FAVORITE_HEART = `<i class="fav-heart" aria-hidden="true">${HEART}</i> `;
 /** The short name of The Movie Database, shown in front of its score. */
 export const TMDB_NAME = 'TMDB';
 const PERCENT_SIGN = '%';

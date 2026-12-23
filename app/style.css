@@ -161,28 +161,12 @@ input[type=checkbox] { accent-color: var(--accent); width: 17px; height: 17px; f
 
 /* ---------- favorites ---------- */
 
+.heart-shape { fill: currentColor; overflow: visible; }
 .fav-heart { font-style: normal; color: var(--accent); }
+.fav-heart .heart-shape { width: .9em; height: .9em; vertical-align: -.1em; }
 .btn.fav[aria-pressed='true'] { border-color: var(--accent); }
 .btn.fav[aria-pressed='false'] .fav-heart { color: var(--dim); }
 #results { position: relative; }
-/* The curtain over your favorites. The app sets how long the countdown and the opening take. */
-.curtain { position: absolute; inset: -6px; z-index: 3; overflow: hidden; pointer-events: none; display: grid; place-items: center; border-radius: 8px; animation: curtain-gone 1ms linear calc(var(--countdown) + var(--curtain)) forwards; }
-.curtain i { position: absolute; top: 0; bottom: 0; width: 50.5%; border-bottom: 9px double var(--accent); background: repeating-linear-gradient(90deg, #0000 0 16px, #0006 30px, #0000 46px), linear-gradient(#0000, #0009), var(--primary); animation: curtain-open var(--curtain) cubic-bezier(.7, 0, .3, 1) var(--countdown) forwards; }
-.curtain i:first-child { left: 0; transform-origin: left; }
-.curtain i + i { right: 0; transform-origin: right; }
-@keyframes curtain-open { to { transform: scaleX(.03); } }
-@keyframes curtain-gone { from, to { visibility: hidden; } }
-.countdown { position: relative; width: clamp(110px, 22vh, 170px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; color: var(--ticket-ink); background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat, linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat, var(--ticket); box-shadow: 0 0 0 5px var(--ticket), 0 0 0 7px var(--ticket-ink), 0 0 70px 30px color-mix(in srgb, var(--accent) 45%, transparent); animation: count-out .25s linear var(--countdown) forwards; }
-.countdown::before { content: ''; position: absolute; left: calc(50% - 1.5px); bottom: 50%; width: 3px; height: 50%; background: currentColor; transform-origin: bottom; animation: count-sweep calc(var(--countdown) / 3) linear 3; }
-.countdown b { grid-area: 1 / 1; position: relative; padding: 0 .12em; background: var(--ticket); font: var(--display-weight) clamp(54px, 12vh, 92px) / 1 var(--display); opacity: 0; animation: count-number calc(var(--countdown) / 3) linear; }
-.countdown b:nth-child(2) { animation-delay: calc(var(--countdown) / 3); }
-.countdown b:nth-child(3) { animation-delay: calc(var(--countdown) * 2 / 3); }
-@keyframes count-sweep { to { transform: rotate(360deg); } }
-@keyframes count-number { 0% { opacity: 0; transform: scale(1.35); } 12%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-@keyframes count-out { to { opacity: 0; transform: scale(.6); } }
-/* Each poster steps out into the light after the curtain opened. */
-.card.entering { animation: step-out .7s cubic-bezier(.2, .8, .2, 1) var(--entrance) backwards; }
-@keyframes step-out { from { opacity: 0; transform: translateY(46px) scale(.88); filter: brightness(2.4); } }
 
 /* ---------- one title ---------- */
 
@@ -392,6 +376,5 @@ code { font: 13px 'IBM Plex Mono', monospace; background: var(--panel); padding:
   .now { min-height: 0; padding-top: 44px; }
   .all, .yr { min-width: 0; }
   .all { flex-wrap: wrap; }
-  .curtain { position: fixed; inset: 0; z-index: 5; border-radius: 0; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

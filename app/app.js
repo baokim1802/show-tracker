@@ -7,7 +7,7 @@ import * as pages from './pages.js';
 import { ADD_RESULT, KEY_HEADER, KEY_PREFIX, KIND, KIND_LABEL, LOOKUP, MAX_RATING, RATING_STEP, STATUS, STATUS_LABEL, fullTitle, sha256Hex } from './rules.js';
 import { tally, today } from './stats.js';
 import { createClient } from './supa.js';
-import { arrow, ask, choice, closeSheet, empty, esc, field, line, openSheet, picture, plain, plural, poster, showDay, splitList, stars, suggestions, toast, watchPictures } from './ui.js';
+import { HEART, arrow, ask, choice, closeSheet, empty, esc, field, line, openSheet, picture, plain, plural, poster, showDay, splitList, stars, suggestions, toast, watchPictures } from './ui.js';
 import { readZip } from './zip.js';
 
 const { TABLE, state, titleById } = data;
@@ -26,9 +26,19 @@ const NO_MATCH = ''; // the choice "none of these" in a list of matches
 const CAN_HOVER = matchMedia('(hover: hover)');
 const STILL = matchMedia('(prefers-reduced-motion: reduce)');
 const SWIPE = 50; // pixels
+// The opening of your favorites. What it looks like is in opening.css.
 const COUNTDOWN_MS = 1500; // 3, 2, 1 in front of the closed curtain
-const CURTAIN_MS = 1000; // the curtain opens
-const ENTRANCE_MS = 90; // between one poster stepping out and the next
+const HEART_MS = 900; // the heart beats, then it bursts
+const CURTAIN_MS = 1700; // the curtain opens and the pieces of the heart fly away
+const ENTRANCE_MS = 800; // one poster comes in
+const FIRST_ENTRANCE_MS = COUNTDOWN_MS + HEART_MS + 350; // the curtain is open far enough to see the first poster
+const LAST_ENTRANCE_MS = FIRST_ENTRANCE_MS + 900; // posters far down a long page wait no longer than this
+const WAVE_MS = 1.3; // for each pixel between the middle of the stage and a poster
+const OPENING_MS = LAST_ENTRANCE_MS + ENTRANCE_MS;
+const CURTAIN_GONE = 'curtain-gone'; // the animation in opening.css that ends with the opening
+const CLOTH_PIECES = 12; // opening.css counts on this number
+const SPARKS = 30;
+const SPREAD = 0.7549; // multiples of it, without the whole part, are spread evenly between 0 and 1
 const PHONE = matchMedia('(max-width: 700px)');
 const CELL_GAP = 16; // pixels between the entries of a list, the same as in style.css
 const CARD_TEXT = 84; // pixels under a poster for the title, the stars and the date
@@ -69,24 +79,30 @@ function draw() {
   document.getElementById('name').textContent = name;
   document.getElementById('nav').innerHTML = MENU.map(([page, label]) => `<a href="#/${page}" ${page === current ? 'aria-current="page"' : ''}>${label}</a>`).join('');
   document.getElementById('offline').hidden = !state.offline;
-  if (!pages.listOf(place)?.premiere) curtainOpened = false;
+  if (!pages.listOf(place)?.premiere) openingAt = null;
   $main.innerHTML = (PAGES[place.page] ?? PAGES[''])(place);
   $main.querySelector('.tools [aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); // the row slides sideways on a phone
   fillList();
   turnByItself();
 }
 
-let curtainOpened = false; // the curtain opens once each time you come to your favorites
-/** Counts 3, 2, 1 in front of a closed curtain, opens it, and lets the posters step out one after the other. */
-function openCurtain(box) {
-  curtainOpened = true;
-  box.style.setProperty('--countdown', `${COUNTDOWN_MS}ms`);
-  box.style.setProperty('--curtain', `${CURTAIN_MS}ms`);
-  box.querySelectorAll('.card').forEach((el, i) => {
-    el.style.setProperty('--entrance', `${COUNTDOWN_MS + CURTAIN_MS / 2 + i * ENTRANCE_MS}ms`);
+let openingAt = null; // when the opening of your favorites started; it plays once each time you come there
+const pieces = (count) => Array.from({ length: count }, (_, i) => `<i style="--i:${i};--r:${((i * SPREAD) % 1).toFixed(3)}"></i>`).join('');
+/** Counts 3, 2, 1, lets a heart beat and burst, opens the curtain and brings the posters in, those in the middle first. When the page is drawn again halfway, it goes on from the same moment. */
+function playOpening(box) {
+  openingAt ??= performance.now();
+  const elapsed = performance.now() - openingAt;
+  if (elapsed >= OPENING_MS) return;
+  for (const [name, ms] of [['--countdown', COUNTDOWN_MS], ['--beat', HEART_MS], ['--curtain', CURTAIN_MS], ['--enter-time', ENTRANCE_MS], ['--opening', OPENING_MS]]) box.style.setProperty(name, `${ms}ms`);
+  const middle = { x: box.clientWidth / 2, y: Math.min(box.clientHeight, innerHeight) / 2 };
+  const waits = [...box.querySelectorAll('.card')].map((el) => [el, Math.hypot(el.offsetLeft + el.offsetWidth / 2 - middle.x, el.offsetTop + el.offsetHeight / 2 - middle.y) * WAVE_MS]);
+  for (const [el, wait] of waits) {
+    el.style.setProperty('--entrance', `${Math.min(FIRST_ENTRANCE_MS + wait, LAST_ENTRANCE_MS)}ms`);
     el.classList.add('entering');
-  });
-  box.insertAdjacentHTML('beforeend', '<div class="curtain" aria-hidden="true"><i></i><i></i><span class="countdown"><b>3</b><b>2</b><b>1</b></span></div>');
+  }
+  box.insertAdjacentHTML('beforeend', `<div class="curtain" aria-hidden="true"><div class="cloth" data-do="skip-opening">${pieces(CLOTH_PIECES)}</div><span class="countdown"><b>3</b><b>2</b><b>1</b></span><span class="heart">${HEART}</span><div class="sparks">${pieces(SPARKS)}</div></div>`);
+  box.lastElementChild.addEventListener('animationend', ({ animationName, target }) => { if (animationName === CURTAIN_GONE) target.remove(); });
+  for (const animation of box.getAnimations({ subtree: true })) animation.currentTime = elapsed;
 }
 
 /** Puts a page's long list on the screen. A computer shows as many entries as fit, with arrows to the rest; a phone shows all of them. */
@@ -114,7 +130,7 @@ function fillList() {
   box.style.setProperty('--columns', columns);
   box.style.setProperty('--rows', rows);
   box.innerHTML = items.length ? `<div class="cells ${look}${wide && page === 0 ? ' first-wide' : ''}">${items.slice(from, to).map(cell).join('')}</div>` : empty(none);
-  if (list.premiere && items.length && !curtainOpened && !STILL.matches) openCurtain(box);
+  if (list.premiere && items.length && !STILL.matches) playOpening(box);
   document.getElementById('pager').innerHTML = `<small>${last ? `${from + 1} to ${Math.min(items.length, to)} of ${items.length}` : items.length}</small>${last ? arrow('p', page - 1, 'Page before', page > 0) + arrow('p', page + 1, 'Next page', page < last, true) : ''}`;
 }
 
@@ -522,6 +538,10 @@ const ACTIONS = {
   'choose-titles'(el) {
     const l = state.lists.find((x) => x.id === el.dataset.id);
     chooseSheet(l.name, 'choose', l.id, (t) => l.titles.includes(t));
+  },
+  'skip-opening'() {
+    openingAt = -Infinity; // long over
+    fillList();
   },
   'favorites-sheet': () => chooseSheet(data.favoritesTitle(), 'favorites', '', (t) => t.favorite),
   favorite(el) {

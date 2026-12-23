@@ -11,5 +11,6 @@ Movie and TV show tracker: a static website (GitHub Pages, installable on iPhone
 - One row of `show_titles` is one entry, not one show: "Squid Game (S1-2)" and "Squid Game (S3)" are two rows with the same `title` and another `watched_part`.
 - The Supabase project is shared with other personal apps (book journal, budget, …). Everything this app creates there starts with `show_` or `show-`.
 - The looks are in `app/themes.css`: each one sets the variables that `app/style.css` uses. A new look needs its name in `THEME` (`app/data.js`) and in `THEMES` (`app/app.js`).
+- The opening of the favorites list is in `app/opening.css`: the shared parts first, then the curtain of each look. A look without its own part gets the velvet curtain. The times are in `app/app.js` (`playOpening`).
 - `notion_export/` holds personal data and is not in git.
 - Test with `npm test`; try changes in the browser with `npm run dev` (local database, sample answers in place of TMDB).

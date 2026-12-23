@@ -7,7 +7,7 @@ A movie and TV show tracker for the web and iPhone. It keeps your titles, dates,
 - **Library:** every title with its poster, your rating as stars and the date, with search (accents don't matter) and filters by status, movie or show, service, language, year and genre
 - **Add a title:** type the name and choose the right one from TMDB's matches, so "The Host" from 2013 is not mixed up with the one from 2006. Write seasons after the name to track them on their own: `Squid Game (S1-2)`
 - **One title:** poster, details, your rating next to its scores on TMDB, IMDb, Rotten Tomatoes and Metacritic (yours and TMDB's are also on the poster cards), notes and photos, and a ticket for each time you watched it. **Wrong title?** chooses another TMDB entry; **Change poster** offers its other posters and scenes, or your own picture
-- **Favorites:** a list you choose yourself, marked with a heart. Press the heart button on a title, or **Choose titles** in the list, to mark several at once. When you open the list, a film countdown runs on a closed curtain, the curtain opens and the posters step out one by one. You can give the list your own name in Settings
+- **Favorites:** a list you choose yourself, marked with a heart. Press the heart button on a title, or **Choose titles** in the list, to mark several at once. When you open the list, a film countdown runs, a heart beats and bursts, the curtain opens and the posters come in. Every look has its own opening: velvet and spotlights, rain on window blinds, a neon sign, an awning and popcorn, or fireworks at the drive-in. Click the curtain to skip it. You can give the list your own name in Settings
 - **Lists:** Top rated on top (everything you rated 9 or more), then your favorites and your own lists, such as All Time Greats
 - **Stats:** movies and shows per month and per year, your ratings, your top 5, genres, services and languages
 - **No scrolling on a computer:** every page fits the screen. A long list shows as many posters as fit, with < and > (or the arrow keys) to the rest. A phone shows the whole list and scrolls
@@ -115,7 +115,7 @@ A key can only add, move and list titles. Delete it in Settings to turn it off.
 ## Layout
 
 ```
-app/                      the website: app.js (actions), pages.js (screens), data.js (your tracker), themes.css (the looks), …
+app/                      the website: app.js (actions), pages.js (screens), data.js (your tracker), themes.css (the looks), opening.css (the opening of your favorites), …
 supabase/schema.sql       tables, privacy rules and the functions that change several rows together
 supabase/functions/       show-api (lookups and Shortcuts); _shared/rules.js is also used by the website
 scripts/                  build

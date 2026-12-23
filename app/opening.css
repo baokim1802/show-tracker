@@ -1,0 +1,156 @@
+/* The opening of your favorites: a countdown, a heart that beats and bursts, a curtain that opens, and the posters coming in.
+   Each look has its own curtain. app.js sets how long every part takes, takes the curtain away at the end, and gives each piece its number (--i) and a value between 0 and 1 (--r). */
+
+.curtain { --opens: calc(var(--countdown) + var(--beat)); position: absolute; inset: -6px; z-index: 3; overflow: hidden; pointer-events: none; display: grid; place-items: center; border-radius: 8px; container-type: size; animation: curtain-gone var(--opening); }
+/* Changes nothing itself. When it ends, app.js takes the curtain away. */
+@keyframes curtain-gone { from, to { visibility: visible; } }
+.curtain::before, .curtain::after { position: absolute; z-index: 1; }
+.cloth, .sparks { position: absolute; inset: 0; }
+/* A click on the curtain skips the opening. A poster that is already in sight can be clicked. */
+.cloth i { position: absolute; pointer-events: auto; cursor: pointer; }
+.countdown, .heart { grid-area: 1 / 1; z-index: 2; }
+.sparks { z-index: 2; }
+
+/* ---------- the countdown ---------- */
+
+.countdown { position: relative; width: clamp(110px, 22vh, 170px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; color: var(--ticket-ink); background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat, linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat, var(--ticket); box-shadow: 0 0 0 5px var(--ticket), 0 0 0 7px var(--ticket-ink), 0 0 70px 30px color-mix(in srgb, var(--accent) 45%, transparent); animation: count-out .25s linear var(--countdown) forwards; }
+.countdown::before { content: ''; position: absolute; left: calc(50% - 1.5px); bottom: 50%; width: 3px; height: 50%; background: currentColor; transform-origin: bottom; animation: count-sweep calc(var(--countdown) / 3) linear 3; }
+.countdown b { grid-area: 1 / 1; position: relative; padding: 0 .12em; background: var(--ticket); font: var(--display-weight) clamp(54px, 12vh, 92px) / 1 var(--display); opacity: 0; animation: count-number calc(var(--countdown) / 3) linear; }
+.countdown b:nth-child(2) { animation-delay: calc(var(--countdown) / 3); }
+.countdown b:nth-child(3) { animation-delay: calc(var(--countdown) * 2 / 3); }
+@keyframes count-sweep { to { transform: rotate(360deg); } }
+@keyframes count-number { 0% { opacity: 0; transform: scale(1.35); } 12%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes count-out { to { opacity: 0; transform: scale(.6); } }
+
+/* ---------- the heart and its pieces ---------- */
+
+.heart { width: clamp(130px, 25vh, 210px); aspect-ratio: 1; color: var(--accent); filter: drop-shadow(0 0 22px color-mix(in srgb, var(--accent) 60%, transparent)); animation: heart-beat var(--beat) ease-in-out var(--countdown) both, heart-burst .4s ease-out var(--opens) forwards; }
+.heart .heart-shape { display: block; width: 100%; height: 100%; }
+/* Two beats, then it holds its breath. */
+@keyframes heart-beat { 0% { transform: scale(0); } 22% { transform: scale(1.12); } 34% { transform: scale(.94); } 48% { transform: scale(1.2); } 62% { transform: scale(1); } 84%, 100% { transform: scale(.78); } }
+@keyframes heart-burst { to { transform: scale(3.4); opacity: 0; } }
+/* Every piece flies its own way from the middle, then falls. */
+.sparks i { --angle: calc(var(--i) * .5698turn); --far: calc(.3 + var(--r) * .7); --x: calc(cos(var(--angle)) * var(--far) * min(46cqw, 480px)); --y: calc(sin(var(--angle)) * var(--far) * min(40cqh, 340px));
+  position: absolute; left: 50%; top: 50%; width: 9px; height: 15px; background: var(--accent); opacity: 0; animation: spark var(--curtain) var(--opens); }
+@keyframes spark {
+  0% { opacity: 1; transform: scale(.2); animation-timing-function: cubic-bezier(.1, .8, .3, 1); }
+  40% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(calc(var(--angle) * 2)); animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.12), calc(var(--y) + 38vh)) rotate(calc(var(--angle) * 5)); }
+}
+
+/* ---------- the posters ---------- */
+
+.card.entering { animation: var(--enter, step-out) var(--enter-time) cubic-bezier(.2, .8, .2, 1) var(--entrance) backwards; }
+@keyframes step-out { from { opacity: 0; transform: translateY(46px) scale(.88); filter: brightness(2.4); } }
+.card.entering .fav-heart { display: inline-block; animation: small-beat .6s ease-in-out calc(var(--entrance) + var(--enter-time) / 2); }
+@keyframes small-beat { 40% { transform: scale(1.7); } 65% { transform: scale(.9); } }
+
+/* ---------- Premiere: velvet in heavy folds, and two spotlights that find the heart ---------- */
+
+.cloth i { top: 0; bottom: 0; left: calc(var(--i) * 100% / 12); width: 8.7%; border-bottom: 10px double #e9b949; transform-origin: top;
+  background: linear-gradient(90deg, #0009, #0000 22%, #fff2 32%, #0000 44%, #0007 58%, #0000 74%, #fff1 82%, #0009), linear-gradient(#0000 30%, #000a), linear-gradient(#c62a3a, #8f1626);
+  animation: fold-sway 1.6s ease-in-out calc(var(--i) * -.27s) 3 alternate, fold-left calc(var(--curtain) * .62) cubic-bezier(.6, 0, .25, 1) calc(var(--opens) + (5 - var(--i)) * 50ms) forwards; }
+.cloth i:nth-child(n + 7) { animation-name: fold-sway, fold-right; animation-delay: calc(var(--i) * -.27s), calc(var(--opens) + (var(--i) - 6) * 50ms); }
+@keyframes fold-sway { from { transform: skewX(-.5deg); } to { transform: skewX(.5deg); } }
+@keyframes fold-left { to { translate: calc((var(--i) + 1.4) * -100%); } }
+@keyframes fold-right { to { translate: calc((12.4 - var(--i)) * 100%); } }
+/* The short drape with gold trim along the top. */
+.cloth::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: clamp(44px, 11vh, 92px); filter: drop-shadow(0 6px 6px #0008);
+  background: radial-gradient(ellipse 50% 100% at 50% 0, #6a0f1b, #b3202f 55%, #7d1522 88%, #e9b949 89% 97%, #0000 98%) 0 0 / calc(100% / 6) 100%;
+  animation: drape-up .6s ease-in var(--opens) forwards; }
+@keyframes drape-up { to { transform: translateY(-120%); } }
+.curtain::before, .curtain::after { content: ''; --aim: atan2(45cqw, 62cqh); bottom: -12%; width: 26%; height: 170%; background: linear-gradient(#ffe9a859, #ffe9a81f); clip-path: polygon(48% 100%, 52% 100%, 100% 0, 0 0); transform-origin: bottom; animation: spot-left var(--opens) ease-in-out both, light-out .3s linear var(--opens) forwards; }
+.curtain::before { left: -8%; }
+.curtain::after { right: -8%; animation-name: spot-right, light-out; }
+@keyframes spot-left { 0% { transform: rotate(-14deg); } 35% { transform: rotate(calc(var(--aim) + 16deg)); } 65%, 100% { transform: rotate(var(--aim)); } }
+@keyframes spot-right { 0% { transform: rotate(14deg); } 35% { transform: rotate(calc(var(--aim) * -1 - 16deg)); } 65%, 100% { transform: rotate(calc(var(--aim) * -1)); } }
+@keyframes light-out { to { opacity: 0; } }
+.sparks i:nth-child(3n) { background: #fff3e0; }
+.sparks i:nth-child(3n + 1) { background: #c62a3a; }
+
+/* ---------- Film noir: rain, window blinds, and the lights of a car going by. The heart is the only color ---------- */
+
+[data-theme="noir"] #results { --enter: develop; }
+@keyframes develop { from { opacity: 0; filter: brightness(0) blur(6px); } 50% { opacity: 1; filter: brightness(.35) blur(2px); } }
+[data-theme="noir"] .cloth i { left: 0; width: 100%; top: calc(var(--i) * 100% / 12); bottom: auto; height: 8.5%; border: 0; border-top: 1px solid #6b675f; transform-origin: center; background: linear-gradient(#35332f, #1c1b19 45%, #0a0a0a);
+  animation: slat-turn calc(var(--curtain) * .34) ease-in-out calc(var(--opens) + var(--i) * 35ms) forwards; }
+@keyframes slat-turn { 85% { opacity: 1; } to { opacity: 0; transform: perspective(700px) rotateX(-88deg); } }
+/* The two cords that hold the blinds. */
+[data-theme="noir"] .cloth::after { inset: 0; height: auto; filter: none; background: linear-gradient(90deg, #0000 20%, #8f8a80 20% calc(20% + 2px), #0000 0 80%, #8f8a80 0 calc(80% + 2px), #0000 0); animation-name: light-out; }
+[data-theme="noir"] .curtain::before { left: 0; bottom: 0; width: 45%; height: 100%; clip-path: none; background: linear-gradient(90deg, #0000, #ece8df38 38%, #ece8df6b 50%, #ece8df38 62%, #0000); animation: car-by var(--opens) ease-in both; }
+@keyframes car-by { from { transform: translateX(-130%) skewX(-12deg); } to { transform: translateX(250%) skewX(-12deg); } }
+[data-theme="noir"] .curtain::after { content: none; }
+[data-theme="noir"] .heart { color: #c1121f; filter: drop-shadow(0 0 26px #c1121fb3); }
+[data-theme="noir"] .sparks { animation: light-out .3s linear var(--opens) forwards; }
+[data-theme="noir"] .sparks i { left: calc(var(--r) * 108%); top: -20%; width: 1px; height: 13vh; background: linear-gradient(#0000, #ece8dfa6); animation: rain .55s linear calc(var(--i) * -.31s) infinite; }
+@keyframes rain { from { opacity: 1; transform: rotate(8deg); } to { opacity: 1; transform: translate(-16vh, 125vh) rotate(8deg); } }
+
+/* ---------- Neon: a sign that flickers on, and a video tape that loses its picture ---------- */
+
+[data-theme="neon"] #results { --enter: tube-on; }
+/* An old TV that is switched on: a dot, a line, a picture. */
+@keyframes tube-on { 0% { opacity: 1; transform: scale(0, .01); filter: brightness(5); } 40% { transform: scale(1, .012); filter: brightness(4); } 85% { filter: brightness(1.5); } }
+[data-theme="neon"] .curtain { --ticket: #0a0518; --ticket-ink: #2de2e6; }
+[data-theme="neon"] .countdown b { text-shadow: 0 0 18px #2de2e6; }
+[data-theme="neon"] .cloth i { --way: 104%; left: 0; width: 100%; top: calc(var(--i) * 100% / 12); bottom: auto; height: 8.5%; border: 0;
+  background: repeating-linear-gradient(#0000 0 3px, #2de2e60f 3px 4px), linear-gradient(90deg, #ff3ea547, #0000 26% 74%, #2de2e647), #0d0620;
+  animation: tape-slip calc(var(--curtain) * .4) ease-in calc(var(--opens) + var(--r) * 260ms) forwards; }
+[data-theme="neon"] .cloth i:nth-child(odd) { --way: -104%; }
+@keyframes tape-slip { 12% { transform: translateX(calc(var(--way) * -.04)); } 24% { transform: translateX(calc(var(--way) * .06)); } 36% { transform: translateX(calc(var(--way) * -.02)); } to { transform: translateX(var(--way)); } }
+/* The frame of the sign. */
+[data-theme="neon"] .cloth::after { inset: 9% 8%; height: auto; filter: none; background: none; border: 3px solid #ff3ea5; border-radius: 22px; box-shadow: 0 0 22px #ff3ea5b3, inset 0 0 22px #ff3ea5b3; animation: flicker var(--countdown) steps(1) both, light-out .15s linear var(--opens) forwards; }
+@keyframes flicker { 0% { opacity: .12; } 14% { opacity: 1; } 20% { opacity: .2; } 38% { opacity: 1; } 44% { opacity: .35; } 62%, 100% { opacity: 1; } }
+/* The noisy line that runs down the picture. */
+[data-theme="neon"] .curtain::before { left: 0; bottom: auto; top: 0; width: 100%; height: 9%; clip-path: none; background: repeating-linear-gradient(90deg, #fff3 0 5px, #0000 5px 13px, #2de2e640 13px 16px, #0000 16px 29px); animation: tracking calc(var(--opens) / 2) linear 2 both; }
+@keyframes tracking { from { transform: translateY(-100%); } to { transform: translateY(1150%); } }
+[data-theme="neon"] .curtain::after { content: none; }
+[data-theme="neon"] .heart { color: #ff3ea5b3; stroke: #ffb3dc; stroke-width: .6; filter: drop-shadow(0 0 8px #ff3ea5) drop-shadow(0 0 30px #ff3ea5); }
+[data-theme="neon"] .sparks i { width: 10px; height: 10px; background: #2de2e6; box-shadow: 0 0 12px currentColor; color: #2de2e6; }
+[data-theme="neon"] .sparks i:nth-child(3n) { background: #ffe45e; color: #ffe45e; }
+[data-theme="neon"] .sparks i:nth-child(3n + 1) { background: #ff3ea5; color: #ff3ea5; }
+
+/* ---------- Matinee: a striped awning that rolls up, and a heart full of popcorn ---------- */
+
+[data-theme="matinee"] #results { --enter: pop-up; }
+@keyframes pop-up { 0% { opacity: 0; transform: scale(.2) rotate(-9deg); animation-timing-function: ease-out; } 45% { opacity: 1; transform: scale(1.09) rotate(2deg); } 70% { transform: scale(.97) rotate(-1deg); } }
+[data-theme="matinee"] .cloth i { top: -4%; width: 8.4%; border: 0; border-radius: 0 0 50% 50% / 0 0 30px 30px; background: linear-gradient(90deg, #0000 80%, #3b1d1626), linear-gradient(#3b1d1640, #0000 16% 84%, #3b1d1626), #c8102e;
+  animation: roll-up calc(var(--curtain) * .5) ease-in calc(var(--opens) + var(--i) * 40ms) forwards; }
+[data-theme="matinee"] .cloth i:nth-child(even) { background-color: #fff8ea; }
+@keyframes roll-up { 18% { transform: translateY(2.5%); } to { transform: translateY(-106%); } }
+[data-theme="matinee"] .cloth::after { content: none; }
+/* The sun behind the countdown. */
+[data-theme="matinee"] .curtain::before { left: auto; bottom: auto; width: max(130vw, 130vh); height: auto; aspect-ratio: 1; clip-path: none; background: repeating-conic-gradient(#ffd16699 0 9deg, #ffd16600 9deg 18deg); -webkit-mask: radial-gradient(#000, #0000 48%); mask: radial-gradient(#000, #0000 48%); transform-origin: center; animation: sun-turn var(--opens) linear both, light-out .3s linear var(--opens) forwards; }
+@keyframes sun-turn { to { transform: rotate(50deg); } }
+[data-theme="matinee"] .curtain::after { content: none; }
+[data-theme="matinee"] .heart { stroke: #fff8ea; stroke-width: 2; paint-order: stroke; filter: drop-shadow(0 8px 0 #3b1d1659); }
+[data-theme="matinee"] .sparks i { width: 30px; height: 28px; filter: drop-shadow(0 2px 1px #3b1d1680);
+  background: radial-gradient(circle at 50% 55%, #e9a820 0 5px, #0000 6px), radial-gradient(circle at 30% 34%, #fffdf3 0 8px, #0000 9px), radial-gradient(circle at 68% 30%, #fff3c9 0 8px, #0000 9px), radial-gradient(circle at 74% 64%, #fffdf3 0 7px, #0000 8px), radial-gradient(circle at 34% 70%, #ffe9a8 0 8px, #0000 9px); }
+
+/* ---------- Drive-in: a projector over the parked cars, and a heart that goes up as a firework ---------- */
+
+[data-theme="drive-in"] #results { --enter: rise; }
+@keyframes rise { from { opacity: 0; transform: translateY(24vh); filter: brightness(1.8); } }
+[data-theme="drive-in"] .cloth i { --from-middle: max(var(--i) - 5.5, 5.5 - var(--i)); border: 0;
+  background: radial-gradient(circle 1.3px, #fff 90%, #0000) calc(var(--r) * 90px) calc(var(--r) * 170px) / 100% 190px, radial-gradient(circle 1px, #ffffffa6 90%, #0000) calc(var(--r) * -70px) 60px / 100% 130px, linear-gradient(#070420, #1c1248 50%, #5a2a5c 78%, #d0693f);
+  animation: sky-down calc(var(--curtain) * .55) cubic-bezier(.6, 0, .4, 1) calc(var(--opens) + var(--from-middle) * 55ms) forwards; }
+@keyframes sky-down { to { transform: translateY(104%); } }
+/* The cars in front of the screen, with their tail lights on. */
+[data-theme="drive-in"] .cloth::after { top: auto; bottom: 0; height: clamp(40px, 9vh, 76px); filter: none;
+  background: radial-gradient(circle 3px at 21% 68%, #ff4b3e 80%, #0000) 0 0 / 190px 100%, radial-gradient(circle 3px at 79% 68%, #ff4b3e 80%, #0000) 0 0 / 190px 100%, linear-gradient(#0000 86%, #06041a 0), radial-gradient(ellipse 24% 46% at 50% 56%, #06041a 98%, #0000) 0 0 / 190px 100%, linear-gradient(90deg, #0000 16%, #06041a 0 84%, #0000 0) 0 100% / 190px 48% repeat-x; animation-name: cars-out; }
+@keyframes cars-out { to { transform: translateY(110%); opacity: 0; } }
+[data-theme="drive-in"] .curtain::before { left: 0; bottom: 0; width: 100%; height: 50%; background: linear-gradient(#ffe9a880, #ffe9a826); clip-path: polygon(49.6% 86%, 50.4% 86%, calc(50% + 90px) 0, calc(50% - 90px) 0); animation: projector .24s steps(2) 6 both, light-out .2s linear var(--countdown) forwards; }
+@keyframes projector { from { opacity: .75; } to { opacity: 1; } }
+[data-theme="drive-in"] .curtain::after { content: none; }
+[data-theme="drive-in"] .heart { animation-name: heart-up, heart-burst; }
+@keyframes heart-up { 0% { transform: translateY(60vh) scale(.12); animation-timing-function: cubic-bezier(.1, .7, .3, 1); } 62% { transform: scale(.5); } 82% { transform: scale(1.1); } 100% { transform: scale(.9); } }
+[data-theme="drive-in"] .sparks i { width: 7px; height: 7px; border-radius: 50%; background: #ffd166; box-shadow: 0 0 14px 3px currentColor; color: #ffd166; }
+[data-theme="drive-in"] .sparks i:nth-child(3n) { background: #ff8c61; color: #ff8c61; }
+[data-theme="drive-in"] .sparks i:nth-child(3n + 1) { background: #fff3e0; color: #ff9ec4; }
+
+/* Posters on their way in would make the page of a computer longer than the screen. */
+@media (min-width: 701px) { #main:has(.curtain) { overflow: hidden; } }
+/* On a phone the curtain covers the whole screen, and the cars stand on top of the menu. */
+@media (max-width: 700px) {
+  .curtain { position: fixed; inset: 0; z-index: 5; border-radius: 0; }
+  [data-theme="drive-in"] .cloth::after { bottom: calc(50px + env(safe-area-inset-bottom)); }
+}
