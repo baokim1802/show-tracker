@@ -1,4 +1,4 @@
-/* The five looks: Premiere, Film noir, Neon, Matinee and Drive-in. Each one sets the colors and fonts that style.css uses, and adds its own decorations. */
+/* The five looks: Premiere, Film noir, Neon, Matinee and Drive-in, and the one you make yourself. Each one sets the colors and fonts that style.css uses, and adds its own decorations. */
 
 /* ---------- Premiere: a red velvet theater with a gold marquee ---------- */
 
@@ -148,3 +148,25 @@ html[data-theme="drive-in"] .now { max-width: 1180px; width: calc(100% - 2 * cla
 html[data-theme="drive-in"] .title > .scene { -webkit-mask: linear-gradient(#000 60%, transparent); mask: linear-gradient(#000 60%, transparent); }
 html[data-theme="drive-in"] .title { --scene-fade: linear-gradient(90deg, #100c2cd9 0%, #100c2c33 60%, #100c2c99); }
 html[data-theme="drive-in"] :is(h1, h2, figcaption, #name) { line-height: 1.2; }
+
+/* ---------- Your own look: own-look.js works out the --own values from the colors and the picture you choose ---------- */
+
+[data-theme="own"] {
+  color-scheme: var(--own-scheme);
+  --bg: var(--own-page); --bar: color-mix(in srgb, var(--own-page) 95%, transparent); --panel: color-mix(in srgb, var(--own-ink) 9%, transparent); --field: color-mix(in srgb, var(--own-page) 60%, transparent); --sheet: color-mix(in srgb, var(--own-ink) 6%, var(--own-page));
+  --ink: var(--own-ink); --dim: color-mix(in srgb, var(--own-ink) 78%, var(--own-page)); --line: color-mix(in srgb, var(--own-ink) 24%, transparent); --danger: light-dark(#b3261e, #ffa3a3);
+  --accent: var(--own-link); --accent-ink: var(--own-link-ink); --second: color-mix(in srgb, var(--own-button) 55%, var(--own-ink));
+  --primary: var(--own-button); --primary-ink: var(--own-button-ink); --primary-glow: 0 3px 10px #0003;
+  --display: 'Be Vietnam Pro', sans-serif; --display-weight: 600; --display-style: normal; --display-spacing: 0;
+  --label: 'Oswald', sans-serif;
+  --radius: 14px; --button-radius: 999px; --poster-radius: 10px; --poster-shadow: 0 8px 20px #0005; --poster-filter: none;
+  --star: var(--own-link); --star-off: color-mix(in srgb, var(--own-ink) 24%, transparent); --grade: var(--own-button); --grade-ink: var(--own-button-ink);
+  --film: #101014; --film-hole: color-mix(in srgb, var(--own-button) 55%, #101014); --ticket: var(--own-button); --ticket-ink: var(--own-button-ink);
+  --stage: color-mix(in srgb, var(--own-page) 80%, transparent);
+  --scene-filter: none; --scene-opacity: .55;
+  --scene-fade: linear-gradient(90deg, color-mix(in srgb, var(--own-page) 92%, transparent), color-mix(in srgb, var(--own-page) 40%, transparent) 60%, color-mix(in srgb, var(--own-page) 70%, transparent)), linear-gradient(transparent 45%, var(--own-page));
+  --title-shadow: none;
+}
+/* Your picture behind the page, with the page color over it so words stay easy to read. */
+html[data-theme="own"] body::before { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none; --veil: color-mix(in srgb, var(--own-page) 78%, transparent);
+  background: linear-gradient(var(--veil), var(--veil)), var(--own-picture) center / cover no-repeat; }

@@ -4,6 +4,7 @@ import * as data from './data.js';
 import { inviteFriend } from './friends.js';
 import { ensureSignedIn } from './login.js';
 import { readNotionExport } from './notion-import.js';
+import { lookValues } from './own-look.js';
 import * as pages from './pages.js';
 import { ADD_RESULT, KEY_HEADER, KEY_PREFIX, KIND, KIND_LABEL, LOOKUP, MAX_RATING, RATING_STEP, STATUS, STATUS_LABEL, fullTitle, sha256Hex } from './rules.js';
 import { tally, today } from './stats.js';
@@ -14,6 +15,7 @@ import { readZip } from './zip.js';
 const { TABLE, state, titleById } = data;
 const config = window.SHOW_SUPABASE; // written into index.html by scripts/build.js
 const SHOWN_THEME = 'show:theme';
+const SHOWN_OWN_LOOK = 'show:own-look';
 const LOOKUPS_AT_ONCE = 3;
 const FAILURES_BEFORE_STOP = 3;
 const UNAUTHORIZED = 401;
@@ -69,13 +71,21 @@ function where() {
   return { page, id, params: new URLSearchParams(query) };
 }
 
+/** Puts your look on the page. It is kept on this device too, because index.html puts it on before the tracker is open. */
+function putOnLook() {
+  const { dataset, style } = document.documentElement;
+  dataset.theme = data.theme();
+  for (const [name, value] of Object.entries(lookValues(data.ownLook()))) style.setProperty(name, value);
+  localStorage.setItem(SHOWN_THEME, data.theme());
+  localStorage.setItem(SHOWN_OWN_LOOK, style.cssText);
+}
+
 function draw() {
   const place = where();
   const current = MENU_OF[place.page] ?? place.page;
   const name = data.trackerName();
   document.title = name;
-  document.documentElement.dataset.theme = data.theme();
-  localStorage.setItem(SHOWN_THEME, data.theme()); // index.html puts it on before the tracker is open
+  putOnLook();
   document.getElementById('header').hidden = false;
   document.getElementById('name').textContent = name;
   document.getElementById('nav').innerHTML = MENU.map(([page, label]) => `<a href="#/${page}" ${page === current ? 'aria-current="page"' : ''}>${label}</a>`).join('');
@@ -85,7 +95,7 @@ function draw() {
   $main.querySelector('.tools [aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); // the row slides sideways on a phone
   fillList();
   turnByItself();
-  if (!STILL.matches) inviteFriend(data.theme());
+  if (!STILL.matches) inviteFriend(data.theme(), data.ownLook().friends);
 }
 
 let openingAt = null; // when the opening of your favorites started; it plays once each time you come there
@@ -332,6 +342,7 @@ async function posterSheet(t) {
 }
 
 const FORMS = {
+  'own-look': ({ name, page, button }) => data.wearOwnLook({ name: name.trim(), page, button }),
   async add(f) {
     const tmdbId = Number(f.match) || null;
     const added = await data.addTitle({ title: f.title, kind: f.kind, status: f.status, day: f.day ?? today(), service: orNull(f.service) });
@@ -432,7 +443,7 @@ async function lookUpAll(queue, ask) {
 // ---------- settings ----------
 
 const THEMES = [[data.THEME.PREMIERE, 'Premiere'], [data.THEME.NOIR, 'Film noir'], [data.THEME.NEON, 'Neon'], [data.THEME.MATINEE, 'Matinee'], [data.THEME.DRIVE_IN, 'Drive-in']];
-const themeChoice = () => `<fieldset class="field"><legend>Look</legend><div class="looks">${THEMES.map(([id, label]) => `<label><input type="radio" name="theme" value="${id}" ${id === data.theme() ? 'checked' : ''} data-do-change="theme"><span class="look" data-theme="${id}"><i></i><i></i><i></i></span>${label}</label>`).join('')}</div></fieldset>`;
+const themeChoice = () => `<fieldset class="field"><legend>Look</legend><div class="looks">${[...THEMES, [data.THEME.OWN, esc(data.ownLook().name || data.DEFAULT_LOOK_NAME)]].map(([id, label]) => `<label><input type="radio" name="theme" value="${id}" ${id === data.theme() ? 'checked' : ''} data-do-change="theme"><span class="look" data-theme="${id}"><i></i><i></i><i></i></span>${label}</label>`).join('')}</div></fieldset>`;
 const row = (action, label, note = '') => `<li><button data-do="${action}">${label}<small>${note}</small></button></li>`;
 
 function settingsSheet() {
@@ -440,8 +451,35 @@ function settingsSheet() {
   openSheet('Settings', `${form('names', '', `<div class="names">${field('Name of your tracker', 'name', { value: data.trackerName(), required: true, attrs: `maxlength="${data.MAX_NAME}"` })}
       ${field('Name of your favorites list', 'favorites', { value: data.favoritesTitle(), attrs: `maxlength="${data.MAX_NAME}"`, hint: `The titles with a heart, in Lists. Leave it empty for "${data.DEFAULT_FAVORITES_TITLE}".` })}</div>${buttons()}`)}
     ${themeChoice()}
-    <ul class="list">${row('fill-sheet', 'Fill in missing details', bulk ? 'Working…' : left || '')}${row('import-sheet', 'Import from Notion')}${row('keys-sheet', 'iPhone Shortcuts')}${row('backup', 'Download a backup', 'Everything except pictures')}${row('sign-out', 'Sign out', esc(db.user.email))}</ul>
+    <ul class="list">${row('own-sheet', 'Make your own look', 'Your colors and pictures')}${row('fill-sheet', 'Fill in missing details', bulk ? 'Working…' : left || '')}${row('import-sheet', 'Import from Notion')}${row('keys-sheet', 'iPhone Shortcuts')}${row('backup', 'Download a backup', 'Everything except pictures')}${row('sign-out', 'Sign out', esc(db.user.email))}</ul>
     <p class="credit"><img src="tmdb.svg" alt="TMDB" width="64"> This product uses the TMDB API but is not endorsed or certified by TMDB. Posters and details come from The Movie Database. Scores from IMDb, Rotten Tomatoes and Metacritic come from the OMDb API.</p>`);
+}
+
+const filePicker = (label, change, attrs = '') => `<label class="btn">${label}<input type="file" accept="image/*" ${attrs} hidden data-do-change="${change}"></label>`;
+/** The part of the sheet with your pictures. It is drawn again by itself, so a name you are typing stays. */
+function ownPictures() {
+  const { friends, background } = data.ownLook();
+  return `<div id="own-pictures"><h3>Friends</h3><p class="hint">Up to ${data.MAX_FRIENDS} pictures that walk along the bottom of the screen. A GIF, or a PNG with a clear background, looks best. A friend should look to the right; turn it around when it looks to the left.</p>
+    <div class="stickers">${friends.map(({ url, turned }) => `<figure class="${turned ? 'turned' : ''}">${picture(url)}<button class="link" data-do="turn-friend" data-url="${esc(url)}">Turn around</button><button class="link" data-do="remove-friend" data-url="${esc(url)}">Remove</button></figure>`).join('')}</div>
+    ${friends.length < data.MAX_FRIENDS ? filePicker('Add friends', 'friend-files', 'multiple') : ''}
+    <h3>Background</h3>${background ? `<div class="stickers"><figure>${picture(background)}<button class="link" data-do="remove-background">Remove</button></figure></div>` : ''}
+    ${filePicker(background ? 'Change the background' : 'Add a background', 'background-file')}</div>`;
+}
+
+function ownSheet() {
+  const { name, page, button } = data.ownLook();
+  openSheet('Your own look', `${ownPictures()}
+    ${form('own-look', '', `${field('Name', 'name', { value: name, attrs: `maxlength="${data.MAX_NAME}"`, hint: `Leave it empty for "${data.DEFAULT_LOOK_NAME}".` })}
+      <div class="pair">${field('Page color', 'page', { type: 'color', value: page })}${field('Button color', 'button', { type: 'color', value: button })}</div>
+      <footer><button class="btn primary">Save and use this look</button></footer>`)}`);
+}
+
+/** Saves a change to the pictures of your own look and shows it. */
+async function changeOwnLook(changes) {
+  await data.saveOwnLook(changes);
+  draw();
+  const box = document.getElementById('own-pictures');
+  if (box) box.outerHTML = ownPictures();
 }
 
 function fillSheet() {
@@ -603,6 +641,17 @@ const ACTIONS = {
     Object.assign(document.createElement('a'), { href: url, download: `show-tracker-${today()}.json` }).click();
     URL.revokeObjectURL(url);
   },
+  'own-sheet': ownSheet,
+  'turn-friend': (el) => changeOwnLook({ friends: data.ownLook().friends.map((f) => (f.url === el.dataset.url ? { ...f, turned: !f.turned } : f)) }),
+  async 'remove-friend'(el) {
+    await changeOwnLook({ friends: data.ownLook().friends.filter((f) => f.url !== el.dataset.url) });
+    await data.removeImages([el.dataset.url]);
+  },
+  async 'remove-background'() {
+    const { background } = data.ownLook();
+    await changeOwnLook({ background: null });
+    await data.removeImages([background]);
+  },
   async 'sign-out'() { await data.signOut(); location.reload(); },
 };
 
@@ -632,6 +681,23 @@ const CHANGES = {
     closeSheet();
   },
   import: (el) => previewImport(el.files[0]),
+  async 'friend-files'(el) {
+    const files = [...el.files];
+    el.value = ''; // the same file can be chosen again when something goes wrong
+    const room = data.MAX_FRIENDS - data.ownLook().friends.length;
+    for (const file of files.slice(0, room)) {
+      const url = await data.uploadImage(file, data.SHAPE.FRIEND);
+      await changeOwnLook({ friends: [...data.ownLook().friends, { url, turned: false }] });
+    }
+    if (files.length > room) toast(`There is room for ${data.MAX_FRIENDS} friends, so ${plural(files.length - room, 'picture')} ${files.length - room === 1 ? 'was' : 'were'} not added.`, true);
+  },
+  async 'background-file'(el) {
+    const [file] = el.files;
+    el.value = '';
+    const before = data.ownLook().background;
+    await changeOwnLook({ background: await data.uploadImage(file, data.SHAPE.BACKGROUND) });
+    await data.removeImages([before]);
+  },
   async theme(el) {
     try {
       await data.chooseTheme(el.value);

@@ -9,6 +9,8 @@
 @keyframes friend-out { from { transform: translateX(var(--stop)); } to { transform: translateX(100vw); } }
 .friend .one { position: relative; }
 .friend .one > svg { display: block; width: 66px; overflow: visible; pointer-events: auto; cursor: pointer; }
+.friend .sticker { display: block; transform-origin: 50% 100%; pointer-events: auto; cursor: pointer; }
+.friend .sticker.turned { scale: -1 1; }
 .friend svg [class] { transform-box: fill-box; }
 .beam { pointer-events: none; }
 
@@ -35,7 +37,7 @@
 
 /* A click: everything holds still, the friend jumps and a heart goes up. */
 #friend:has(.love) :is(.friend, .friend *, .found) { animation-play-state: paused; }
-#friend .one:has(.love) > svg { transform-origin: 50% 100%; animation: friend-jump .5s ease-out 2; animation-play-state: running; }
+#friend .one:has(.love) > :is(svg, .sticker) { transform-origin: 50% 100%; animation: friend-jump .5s ease-out 2; animation-play-state: running; }
 #friend .one .love { position: absolute; left: calc(50% - 13px); bottom: calc(100% + 6px); width: 26px; color: #ff4d6d; animation: friend-love 1.2s ease-out forwards; animation-play-state: running; }
 .love .heart-shape { display: block; }
 @keyframes friend-jump { 0%, 100% { transform: none; } 15% { transform: scale(1.1, .86); } 50% { transform: translateY(-20px) scale(.96, 1.06); } 88% { transform: scale(1.06, .93); } }
@@ -213,6 +215,13 @@
 .waits .cyclist .popcorn-ride path:nth-child(2) { animation-delay: calc(var(--wait) * .67); }
 [data-theme="drive-in"] .found { bottom: 8px; width: 16px; height: 16px; border-radius: 50%; background: #d8d0e680; animation: puff .75s ease-out calc(var(--at) + .25s); }
 @keyframes puff { 0% { opacity: .9; transform: scale(.4); } 100% { opacity: 0; transform: translateY(-18px) scale(1.7); } }
+
+/* ---------- Your own look: your pictures waddle along, then hop and turn around ---------- */
+
+.friend:not(.waits) .sticker { animation: waddle var(--step) ease-in-out infinite alternate; }
+.waits .sticker { animation: picture-tricks var(--wait) ease-in-out; }
+@keyframes picture-tricks { 0%, 8%, 28%, 48%, 100% { transform: none; } 18% { transform: translateY(-26px) rotate(-6deg); } 38% { transform: translateY(-26px) rotate(6deg); } 62%, 74% { transform: scaleX(-1); } 88% { transform: none; } }
+[data-theme="own"] .found { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
 
 /* A phone has its menu at the bottom, so the friends walk on top of it. */
 @media (max-width: 700px) { #friend { bottom: calc(48px + env(safe-area-inset-bottom)); } }

@@ -1,5 +1,6 @@
 // Your tracker in memory, and every change to it. A copy stays on this device so the app opens offline.
 import { API_FUNCTION, IMAGE_BUCKET, LOOKUP, MAX_IMAGE_BYTES, SCORES, STATUS, splitPart, titleCase } from './rules.js';
+import { NEW_LOOK } from './own-look.js';
 import { lastSeen, today } from './stats.js';
 
 const COPY = 'show:data';
@@ -121,12 +122,17 @@ async function movingKind(file) {
   return text.startsWith('RIFF') && text.slice(8, 16) === 'WEBPVP8X' && bytes[WEBP_FLAGS_AT] & WEBP_MOVES ? WEBP : null;
 }
 
-/** Saves a picture in your account. Photos are made smaller; moving pictures are saved as they are, because making them smaller would stop them. */
-export async function uploadImage(file) {
+const JPEG = { type: 'image/jpeg', ext: 'jpg' };
+const PNG = { type: 'image/png', ext: 'png' };
+/** How large a still picture is kept, and as what kind of file. A friend is a PNG, so the clear parts around it stay clear. */
+export const SHAPE = { PHOTO: { ...JPEG, maxSide: 1200 }, FRIEND: { ...PNG, maxSide: 400 }, BACKGROUND: { ...JPEG, maxSide: 2000 } };
+
+/** Saves a picture in your account. Still pictures are made smaller; moving pictures are saved as they are, because making them smaller would stop them. */
+export async function uploadImage(file, shape = SHAPE.PHOTO) {
   const moving = await movingKind(file);
   if (moving && file.size > MAX_IMAGE_BYTES) throw new Error(`This moving picture is ${(file.size / BYTES_PER_MB).toFixed(1)} MB. Choose one of ${MAX_IMAGE_BYTES / BYTES_PER_MB} MB or less.`);
-  const picture = moving ? new Blob([file], { type: moving.type }) : await smallerPicture(file);
-  return db.upload(IMAGE_BUCKET, `${db.user.id}/${crypto.randomUUID()}.${moving ? moving.ext : 'jpg'}`, picture);
+  const picture = moving ? new Blob([file], { type: moving.type }) : await smallerPicture(file, shape);
+  return db.upload(IMAGE_BUCKET, `${db.user.id}/${crypto.randomUUID()}.${(moving ?? shape).ext}`, picture);
 }
 
 /** Deletes pictures that are stored in your account. Links to other websites are left alone. */
@@ -137,16 +143,15 @@ export async function removeImages(urls) {
   }
 }
 
-const MAX_SIDE = 1200;
 const JPEG_QUALITY = 0.85;
-/** Turns a photo into a JPEG of at most 1200 pixels. Throws when this browser can't open the file. */
-async function smallerPicture(file) {
+/** Makes a picture as small as its shape asks for. Throws when this browser can't open the file. */
+async function smallerPicture(file, { maxSide, type }) {
   let bitmap;
   try { bitmap = await createImageBitmap(file); } catch { throw new Error(`This browser can't open "${file.name ?? 'the picture'}". Use a JPG or PNG.`); }
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) });
   canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY));
+  return new Promise((resolve) => canvas.toBlob(resolve, type, JPEG_QUALITY));
 }
 
 // ---------- settings ----------
@@ -163,13 +168,23 @@ export const favoritesTitle = () => db.user?.data?.[FAVORITES_TITLE_KEY] || DEFA
 export const saveNames = (tracker, favorites) => db.setUserData({ [NAME_KEY]: tracker, [FAVORITES_TITLE_KEY]: favorites });
 
 // The look of the whole app. The names are also used in themes.css.
-export const THEME = { PREMIERE: 'premiere', NOIR: 'noir', NEON: 'neon', MATINEE: 'matinee', DRIVE_IN: 'drive-in' };
+export const THEME = { PREMIERE: 'premiere', NOIR: 'noir', NEON: 'neon', MATINEE: 'matinee', DRIVE_IN: 'drive-in', OWN: 'own' };
 const THEME_KEY = 'show_tracker_theme';
 export const theme = () => {
   const saved = db.user?.data?.[THEME_KEY];
   return Object.values(THEME).includes(saved) ? saved : THEME.PREMIERE;
 };
 export const chooseTheme = (name) => db.setUserData({ [THEME_KEY]: name });
+
+// The look you make yourself.
+export const DEFAULT_LOOK_NAME = 'My own';
+export const MAX_FRIENDS = 6; // these settings travel with every request, so the list stays short
+const OWN_LOOK_KEY = 'show_tracker_own_look';
+/** Its name, its two colors, the pictures that walk by ({ url, turned }) and the picture behind the page. */
+export const ownLook = () => ({ ...NEW_LOOK, ...db.user?.data?.[OWN_LOOK_KEY] });
+export const saveOwnLook = (changes) => db.setUserData({ [OWN_LOOK_KEY]: { ...ownLook(), ...changes } });
+/** Saves its name and colors, and puts it on. */
+export const wearOwnLook = (changes) => db.setUserData({ [OWN_LOOK_KEY]: { ...ownLook(), ...changes }, [THEME_KEY]: THEME.OWN });
 
 export const apiKeys = () => db.select(TABLE.KEYS, 'select=id,name,created_at,last_used_at&order=created_at,id');
 export const functionUrl = (baseUrl) => `${baseUrl.replace(/\/+$/, '')}/functions/v1/${API_FUNCTION}`;
