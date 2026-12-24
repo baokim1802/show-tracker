@@ -117,8 +117,14 @@ export const card = (title, note = whenWatched(title)) => titleLink(title, `${ra
   <span class="info"><strong>${title.favorite ? FAVORITE_HEART : ''}${esc(fullTitle(title))}</strong>${stars(title.rating)}<small>${esc(note)}</small></span>`, 'card');
 
 const ARROW = { BACK: 'M10 2 4 8l6 6', ON: 'm6 2 6 6-6 6' };
+const arrowIcon = (shape) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${shape}"/></svg>`;
 /** A round < or > button that sets `name` in the address to `value`. */
-export const arrow = (name, value, label, enabled = true, next = false) => `<button class="arrow" data-do="set" data-way="${next ? 'next' : 'back'}" data-name="${name}" data-value="${value}" aria-label="${label}" title="${label}" ${enabled ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${next ? ARROW.ON : ARROW.BACK}"/></svg></button>`;
+export const arrow = (name, value, label, enabled = true, next = false) => `<button class="arrow" data-do="set" data-way="${next ? 'next' : 'back'}" data-name="${name}" data-value="${value}" aria-label="${label}" title="${label}" ${enabled ? '' : 'disabled'}>${arrowIcon(next ? ARROW.ON : ARROW.BACK)}</button>`;
+/** A round < button that goes to the page you came from. */
+export const BACK_BUTTON = `<button class="arrow back" data-do="back" aria-label="Back" title="Back">${arrowIcon(ARROW.BACK)}</button>`;
+
+/** A link with two arrows that point outward. It opens the whole list. */
+export const expandLink = (href, label) => `<a class="icon" href="${href}" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></a>`;
 
 export const empty = (text) => `<p class="empty">${text}</p>`;
 

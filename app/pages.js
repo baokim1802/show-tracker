@@ -3,7 +3,7 @@ import { bars, stackedColumns } from './charts.js';
 import { favoritesTitle, state, titleById, watching } from './data.js';
 import { KIND, KIND_LABEL, LOOKUP, MAX_RATING, STATUS, fullTitle } from './rules.js';
 import { MONTHS_IN_YEAR, average, daysBetween, finishedWatches, lastSeen, median, monthOf, ofKind, tally, today, watchesInYear, yearOf, yearsOf } from './stats.js';
-import { FAVORITE_HEART, STATUSES, arrow, card, chips, empty, esc, line, link, monthName, picture, plain, plural, poster, ratedPoster, scoredPoster, showDay, siteScore, siteScores, stars, titleLink, whenWatched } from './ui.js';
+import { BACK_BUTTON, FAVORITE_HEART, STATUSES, arrow, card, chips, empty, esc, expandLink, line, link, monthName, picture, plain, plural, poster, ratedPoster, scoredPoster, showDay, siteScore, siteScores, stars, titleLink, whenWatched } from './ui.js';
 
 const TOP_RATING = 9; // a title with this rating or more is top rated
 const TOP = 5;
@@ -19,7 +19,6 @@ const KINDS = [KIND.MOVIE, KIND.SHOW];
 
 const allMonths = Array.from({ length: MONTHS_IN_YEAR }, (_, i) => i + 1);
 const meanRating = (titles) => average(titles.filter((t) => t.rating !== null).map((t) => t.rating));
-const back = '<button class="link back" data-do="back">Back</button>';
 /** A round button that changes one part of the address, such as the status. */
 const chip = (name, value, label, on) => `<button class="chip" data-do="set" data-name="${name}" data-value="${esc(value)}" aria-pressed="${on}">${esc(label)}</button>`;
 const scene = (title) => (title.backdrop_url ? `<span class="scene">${picture(title.backdrop_url)}</span>` : '');
@@ -133,7 +132,7 @@ export function library(params) {
 const score = (titles) => { const mean = meanRating(titles); return mean === null ? '' : `★ ${mean.toFixed(1)}`; };
 
 const favorites = () => state.titles.filter((t) => t.favorite).sort(newestFirst);
-const marquee = ({ name, href, titles, none, heart }) => `<section class="strip"><div class="top"><h2><a href="${href}">${heart ? FAVORITE_HEART : ''}${esc(name)}</a></h2><small>${line(plural(titles.length, 'title'), score(titles))}</small><a class="under" href="${href}">Open</a></div>
+const marquee = ({ name, href, titles, none, heart }) => `<section class="strip"><div class="top"><h2><a href="${href}">${heart ? FAVORITE_HEART : ''}${esc(name)}</a></h2><small>${line(plural(titles.length, 'title'), score(titles))}</small>${expandLink(href, `Open ${esc(name)}`)}</div>
   ${titles.length ? reel(titles.slice(0, ON_THE_REEL), esc(name)) : empty(none)}</section>`;
 /** Everything you rated high, then your favorites and your own lists. */
 const marquees = () => [
@@ -142,13 +141,13 @@ const marquees = () => [
   ...state.lists.map((l) => ({ name: l.name, href: `#/list/${l.id}`, titles: l.titles.toSorted(newestFirst), none: 'Nothing on this list yet. Open it to choose titles.' })),
 ];
 
-export const favoritesPage = () => listPage(`${back}<h1>${FAVORITE_HEART}${esc(favoritesTitle())}</h1><button class="btn primary" data-do="favorites-sheet">Choose titles</button>`);
+export const favoritesPage = () => listPage(`${BACK_BUTTON}<h1>${FAVORITE_HEART}${esc(favoritesTitle())}</h1><button class="btn primary" data-do="favorites-sheet">Choose titles</button>`);
 export const lists = () => listPage('<h1>Lists</h1><button class="btn primary" data-do="edit-list">New list</button>');
 
 export function list(id) {
   const l = state.lists.find((x) => x.id === id);
   if (!l) return `<div class="page">${empty('This list is not in your tracker.')}</div>`;
-  return listPage(`${back}<h1>${esc(l.name)}</h1><button class="btn primary" data-do="choose-titles" data-id="${l.id}">Choose titles</button><button class="btn" data-do="edit-list" data-id="${l.id}">Rename</button>`);
+  return listPage(`${BACK_BUTTON}<h1>${esc(l.name)}</h1><button class="btn primary" data-do="choose-titles" data-id="${l.id}">Choose titles</button><button class="btn" data-do="edit-list" data-id="${l.id}">Rename</button>`);
 }
 
 /** The long list on a page: its entries, how to draw one, and the least room one needs. With `firstWide` the first entry gets a row of its own on a computer. Null for pages without one. */
@@ -197,7 +196,7 @@ export function title(id) {
   const elsewhere = siteScores(t).map(([site, score]) => siteScore(site, score)).join('');
   const others = state.titles.filter((x) => x.id !== t.id && x.kind === t.kind && plain(x.title) === plain(t.title));
   return `<article class="title">${scene(t)}
-    <div class="head">${back}<div class="side">${poster(t)}<button class="btn" data-do="poster" data-id="${t.id}">Change poster</button></div>
+    <div class="head">${BACK_BUTTON}<div class="side">${poster(t)}<button class="btn" data-do="poster" data-id="${t.id}">Change poster</button></div>
       <div class="main"><small class="label">${line(KIND_LABEL[t.kind], t.release_year, lengthOf(t))}</small>
         <h1>${esc(t.title)}${t.watched_part ? ` <em class="part">${esc(t.watched_part)}</em>` : ''}</h1>
         <div class="row"><select data-do-change="status" data-id="${t.id}" aria-label="Status">${STATUSES.map(([v, l]) => `<option value="${v}" ${v === t.status ? 'selected' : ''}>${l}</option>`).join('')}</select>
